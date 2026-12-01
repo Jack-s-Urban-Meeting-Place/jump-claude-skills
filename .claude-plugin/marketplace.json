@@ -1,0 +1,18 @@
+{
+  "name": "jump",
+  "owner": {
+    "name": "Jack's Urban Meeting Place (JUMP)",
+    "url": "https://jumpboise.org/"
+  },
+  "metadata": {
+    "description": "Claude Code plugins made by and for JUMP (Jack's Urban Meeting Place) in Boise."
+  },
+  "plugins": [
+    {
+      "name": "jump-attractors",
+      "source": "./plugins/jump-attractors",
+      "description": "Documentation package for JUMP Attractors (interactive exhibits): README with download button, AGENTS.md, numbered DigiKey BOM and cart CSV, wiring diagram, step-by-step breadboard, 3D assembly viewer, plus JUMP's house rules.",
+      "version": "1.0.0"
+    }
+  ]
+}

@@ -1,0 +1,265 @@
+<!doctype html>
+<!--
+  index.html: the {{PROJECT_NAME}} 3D assembly viewer (template from the jump-attractor-docs skill).
+  Replace every {{...}} placeholder.
+  Open this file in a web browser (double-click it). Spin the model with the mouse,
+  point at parts to see their names and BOM numbers, click for details.
+  Files: parts-data.js (names and part numbers), models.js (the 3D shapes),
+  viewer.js (mouse, panel and buttons). Needs internet once to load the
+  three.js 3D library from a CDN.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+  <title>{{PROJECT_NAME}} 3D</title>
+  <style>
+    :root {
+      --bg: #f4f7f2; --panel: #ffffff; --ink: #1d2a20; --muted: #5d6b60; --line: #d5ddd2;
+      --green: #1f8a4c; --light-green: #7ed957; --accent: #ffb300;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+      font: 15px/1.45 "Segoe UI", Arial, sans-serif;
+    }
+    header {
+      display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+      background: var(--green); color: #fff;
+    }
+    header .logo {
+      width: 34px; height: 34px; border-radius: 50%; background: var(--light-green);
+      border: 3px solid #0f4d2a; display: grid; place-items: center; flex: none;
+    }
+    header .logo::after {
+      content: ""; border-left: 12px solid #0f4d2a; border-top: 8px solid transparent;
+      border-bottom: 8px solid transparent; margin-left: 4px;
+    }
+    header h1 { font-size: 19px; margin: 0; }
+    header p { margin: 0; font-size: 13px; opacity: 0.9; }
+    header nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+    header nav a {
+      color: #fff; text-decoration: none; font-size: 13px; padding: 4px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 14px;
+    }
+    header nav a:hover { background: rgba(255, 255, 255, 0.18); }
+    /* JUMP logo, top right of the header, links to the JUMP website.
+       The picture is white on clear, so it needs this colored header behind it. */
+    .site-logo { flex: none; display: block; line-height: 0; margin-left: 8px; }
+    .site-logo img { height: 40px; width: auto; display: block; }
+    .site-logo:hover img, .site-logo:focus-visible img { opacity: 0.8; }
+    /* Phones: hide the hint line, keep the logo on the title row, and wrap the links below. */
+    @media (max-width: 760px) {
+      header { flex-wrap: wrap; }
+      header p { display: none; }
+      .site-logo { margin-left: auto; }
+      header nav { order: 3; width: 100%; margin-left: 0; }
+    }
+    main { flex: 1; display: flex; min-height: 0; }
+    #viewer { flex: 1; position: relative; min-width: 0; touch-action: none; }
+    #viewer canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    #viewer canvas:active { cursor: grabbing; }
+    .load-error { padding: 24px; color: #a33; }
+    aside {
+      width: 360px; flex: none; overflow-y: auto; background: var(--panel);
+      border-left: 1px solid var(--line); padding: 14px 16px;
+    }
+    .controls { display: grid; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+    .controls label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .controls input[type=range] { flex: 1; accent-color: var(--green); }
+    .controls input[type=checkbox] { accent-color: var(--green); width: 17px; height: 17px; }
+    .views { display: flex; flex-wrap: wrap; gap: 6px; }
+    .views button {
+      font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 16px; cursor: pointer;
+      border: 1px solid var(--green); background: #fff; color: var(--green);
+    }
+    .views button:hover { background: var(--green); color: #fff; }
+    #info { padding: 12px 0; border-bottom: 1px solid var(--line); min-height: 90px; }
+    #info h2 { font-size: 17px; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
+    #info dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0 0 8px; font-size: 14px; }
+    #info dt { color: var(--muted); }
+    #info dd { margin: 0; }
+    #info p { margin: 6px 0; font-size: 14px; }
+    #info a { color: var(--green); font-weight: 600; }
+    .hint { color: var(--muted); }
+    #partList h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 14px 0 4px; }
+    #partList ul { list-style: none; margin: 0; padding: 0; }
+    #partList li {
+      display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px;
+      cursor: pointer; font-size: 14px;
+    }
+    #partList li:hover, #partList li.active { background: #fff3cf; }
+    .num {
+      flex: none; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 12px;
+      background: #222; color: #fff; font-size: 12px; font-weight: 700;
+      display: inline-grid; place-items: center;
+    }
+    .num.store { background: #5f6f52; }
+    .num.onhand { background: #0b6aa2; }
+    .num.existing { background: #b9c2b7; color: #333; }
+    .muted { color: var(--muted); font-size: 12px; }
+    #tooltip {
+      position: fixed; z-index: 10; pointer-events: none; max-width: 250px;
+      background: rgba(20, 30, 22, 0.92); color: #fff; padding: 7px 10px; border-radius: 8px;
+      font-size: 13px; line-height: 1.35;
+    }
+    .tip-num {
+      display: inline-block; min-width: 20px; padding: 0 5px; border-radius: 10px; text-align: center;
+      background: var(--accent); color: #222; font-weight: 700;
+    }
+    .tip-pn { color: #cfe8c8; font-size: 12px; }
+    .note { font-size: 12px; color: var(--muted); margin-top: 14px; }
+    footer {
+      padding: 6px 16px; font-size: 12px; color: var(--muted); background: var(--panel);
+      border-top: 1px solid var(--line); text-align: center;
+    }
+    footer a { color: var(--green); }
+
+    /* ----- Document view: the header buttons show these in place of the 3D model ----- */
+    header nav a.active { background: #fff; color: var(--green); }
+    body:not([data-mode="model"]) header p { visibility: hidden; }   /* the 3D hint isn't needed while reading */
+    #docView { display: none; flex: 1; overflow-y: auto; background: var(--bg); min-width: 0; }
+    body:not([data-mode="model"]) #viewer,
+    body:not([data-mode="model"]) aside { display: none; }
+    body:not([data-mode="model"]) #docView { display: block; }
+    .doc-bar {
+      position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px 16px;
+      justify-content: space-between; padding: 8px 24px; font-size: 13px; color: var(--muted);
+      background: rgba(244, 247, 242, 0.95); border-bottom: 1px solid var(--line);
+    }
+    .doc-bar a { color: var(--green); font-weight: 600; }
+    .doc {
+      max-width: 900px; margin: 24px auto 48px; padding: 28px 36px 36px; background: #fff;
+      border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 10px rgba(30, 60, 35, 0.06);
+      font-size: 16px; line-height: 1.65;
+    }
+    .doc-wide { max-width: 1100px; }
+    .doc h1 { font-size: 28px; line-height: 1.25; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 3px solid var(--light-green); }
+    .doc h2 { font-size: 21px; margin: 36px 0 12px; padding-left: 10px; border-left: 5px solid var(--green); }
+    .doc h3 { font-size: 17px; margin: 24px 0 8px; }
+    .doc p, .doc ul, .doc ol { margin: 0 0 14px; }
+    .doc li { margin: 4px 0; }
+    .doc a { color: var(--green); font-weight: 600; }
+    .doc code {
+      font: 0.9em Consolas, "Cascadia Mono", monospace; background: #eef4ea; padding: 1px 5px; border-radius: 4px;
+    }
+    .doc pre { background: #f6f8f5; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+    .doc pre code { background: none; padding: 0; }
+    .doc blockquote { margin: 0 0 14px; padding: 10px 16px; background: #fff8e1; border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; }
+    .doc blockquote p:last-child { margin-bottom: 0; }
+    .doc img { max-width: 100%; }
+    .doc .table-wrap { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--line); border-radius: 8px; }
+    .doc table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.45; }
+    .doc th { background: #e8f2e3; text-align: left; font-weight: 700; }
+    .doc th, .doc td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .doc tbody tr:nth-child(even) { background: #fafcf9; }
+    .doc tbody tr:last-child td { border-bottom: 0; }
+    .doc td a { word-break: break-word; }
+    .doc .hint { color: var(--muted); }
+    .doc img.diagram { display: block; width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+    .code-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+    .code-tab {
+      font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 16px; cursor: pointer;
+      border: 1px solid var(--green); background: #fff; color: var(--green);
+    }
+    .code-tab.active, .code-tab:hover { background: var(--green); color: #fff; }
+    /* Interactive breadboard: step buttons, current-step highlight, parts not placed yet hidden */
+    .bb-controls { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 0 0 14px; }
+    .bb-btn {
+      font: inherit; font-size: 14px; font-weight: 600; padding: 6px 14px; border-radius: 18px; cursor: pointer;
+      border: 1px solid var(--green); background: var(--green); color: #fff;
+    }
+    .bb-btn:disabled { opacity: 0.35; cursor: default; }
+    .bb-btn.bb-all { background: #fff; color: var(--green); }
+    .bb-status {
+      flex: 1 1 320px; font-size: 15px; line-height: 1.45; padding: 7px 12px;
+      background: #fff8e1; border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0;
+    }
+    .bb-svg svg { display: block; width: 100%; height: auto; }
+    .bb-part { cursor: help; transition: opacity 0.3s; }
+    .bb-part:hover { filter: drop-shadow(0 0 3px #1e63d6) drop-shadow(0 0 2px #1e63d6); }
+    .bb-part.future, .bb-step.future { opacity: 0; pointer-events: none; }
+    .bb-step.future { opacity: 0.3; }
+    .bb-part.current { filter: drop-shadow(0 0 3px #ffb300) drop-shadow(0 0 6px #ffb300); }
+    .bb-step.current text { fill: #b26a00; font-weight: 700; }
+    .doc pre.code { font: 13.5px/1.55 Consolas, "Cascadia Mono", monospace; background: #fbfcfa; max-height: none; }
+    @media (max-width: 760px) {
+      main { flex-direction: column; }
+      #viewer { flex: none; height: 55vh; }
+      aside { width: 100%; border-left: 0; border-top: 1px solid var(--line); flex: 1; }
+      .doc { margin: 12px; padding: 18px 16px; font-size: 15px; }
+      .doc-bar { padding: 8px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo" aria-hidden="true"></div>
+    <div>
+      <h1>{{PROJECT_NAME}}: 3D assembly</h1>
+      <p>Drag to spin · scroll or pinch to zoom · right-drag to slide · point at a part for its name</p>
+    </div>
+    <!-- Switch the main area between the 3D model and the project's documents (docs.js) -->
+    <nav>
+      <a href="#model" data-doc="model">3D model</a>
+      <a href="#diagram" data-doc="diagram">Wiring diagram</a>
+      <a href="#breadboard" data-doc="breadboard">Breadboard</a>   <!-- remove if there is no breadboard -->
+      <a href="#bom" data-doc="bom">Parts list (BOM)</a>
+      <a href="#readme" data-doc="readme">Build guide</a>
+      <a href="#code" data-doc="code">Code</a>
+    </nav>
+    <a class="site-logo" href="https://jumpboise.org/" target="_blank" rel="noopener" title="Jack's Urban Meeting Place (JUMP)">
+      <img src="../images/JUMP_Logo_Alt_White.png" alt="JUMP, Jack's Urban Meeting Place">
+    </a>
+  </header>
+
+  <main>
+    <div id="viewer"></div>
+    <div id="docView"></div>
+    <aside>
+      <div class="controls">
+        <label>Pull apart <input id="explode" type="range" min="0" max="100" value="0"></label>
+        <label><input id="showExisting" type="checkbox" checked> Show the existing exhibit</label>
+        <label><input id="xray" type="checkbox"> See-through (x-ray)</label>
+        <label><input id="showLabels" type="checkbox" checked> Show part numbers</label>
+        <div class="views">
+          <button data-view="angle">Angle</button>
+          <button data-view="front">Front</button>
+          <button data-view="side">Side</button>
+          <!-- data-view can be any part id from parts-data.js: the camera flies to it -->
+          <button data-view="box">Inside the box</button>
+          <button data-view="breadboard-top">Breadboard (from above)</button>
+          <button data-view="{{KEY_PART_ID}}">{{KEY_PART_LABEL}}</button>
+        </div>
+      </div>
+      <div id="info"></div>
+      <div id="partList"></div>
+      <p class="note">
+        Numbers match the # column in BOM.md and the wiring diagram.
+        {{SIZES_NOTE: which sizes were measured on site and which are estimated from photos}}
+      </p>
+    </aside>
+  </main>
+
+  <div id="tooltip" hidden></div>
+
+  <footer>
+    Free and open source under the <a href="../LICENSE">MIT License</a>.
+    Built with Claude Code {{CLAUDE_CODE_VERSION}} (model: {{MODEL}})
+  </footer>
+
+  <!-- three.js 3D library (r147 is the last version with these plain-script files) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- Markdown to web page (marked) and code colors (highlight.js), for the document view -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="parts-data.js"></script>
+  <script src="models.js"></script>
+  <script src="viewer.js"></script>
+  <script src="docs-data.js"></script>
+  <script src="docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# jump-claude-skills: keep editor clutter and Python caches out of the repo.
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

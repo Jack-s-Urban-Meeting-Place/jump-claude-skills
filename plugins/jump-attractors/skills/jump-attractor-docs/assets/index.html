@@ -1,0 +1,38 @@
+<!doctype html>
+<!--
+  index.html: the front door to this project for the JUMP team.
+  Double-click it to open the 3D assembly viewer, the fastest way to understand
+  the {{PROJECT_NAME}} build. (Internal only: this page and assembly/ are not pushed
+  to GitHub.)
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{PROJECT_NAME}}</title>
+  <meta http-equiv="refresh" content="0; url=assembly/index.html">
+  <style>
+    body { font: 16px/1.5 "Segoe UI", Arial, sans-serif; background: #f4f7f2; color: #1d2a20; margin: 0; }
+    /* Green bar so the white JUMP logo shows; the logo sits top right and links to jumpboise.org. */
+    header { display: flex; align-items: center; padding: 10px 16px; background: #1f8a4c; color: #fff; }
+    header h1 { font-size: 19px; margin: 0; }
+    .site-logo { margin-left: auto; flex: none; display: block; line-height: 0; }
+    .site-logo img { height: 40px; width: auto; display: block; }
+    .site-logo:hover img { opacity: 0.8; }
+    main { padding: 40px 16px; text-align: center; }
+    main a { color: #1f8a4c; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{{PROJECT_NAME}}</h1>
+    <a class="site-logo" href="https://jumpboise.org/" target="_blank" rel="noopener" title="Jack's Urban Meeting Place (JUMP)">
+      <img src="images/JUMP_Logo_Alt_White.png" alt="JUMP, Jack's Urban Meeting Place">
+    </a>
+  </header>
+  <main>
+    <p>Opening the {{PROJECT_NAME}} 3D assembly…</p>
+    <p>If nothing happens, <a href="assembly/index.html">open the 3D assembly</a>.</p>
+  </main>
+</body>
+</html>

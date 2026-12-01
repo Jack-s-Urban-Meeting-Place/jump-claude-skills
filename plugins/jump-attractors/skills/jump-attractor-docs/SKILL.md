@@ -1,0 +1,191 @@
+---
+name: jump-attractor-docs
+description: Build or update the full JUMP documentation package for a hardware/interactive-exhibit project ("JUMP Attractors"), the style first made for the PLAY Button. The package: a plain-language README with a download button and build steps, AGENTS.md hand-off notes with history, a numbered BOM with DigiKey part numbers and a cart-upload CSV, a numbered SVG wiring diagram, an exact hole-by-hole breadboard layout with an interactive step-by-step build page, an interactive 3D assembly viewer that matches the breadboard hole for hole (hover for part names and part numbers, pull-apart slider, x-ray), and a top-level index.html that opens the viewer. Use this whenever the user wants to document, spec out, plan the parts for, make a BOM or wiring diagram for, or make a 3D assembly of an exhibit, installation, Arduino/microcontroller build, sensor retrofit or other physical JUMP project, or says "do the PLAY Button style docs", "make the documentation package", or "set this up like the PLAY Button", even if they only ask for one piece of it.
+---
+
+# JUMP Attractor documentation package
+
+JUMP (Jack's Urban Meeting Place) calls its interactive exhibits **JUMP Attractors**. Each one gets
+the same documentation package, so anyone on the team (artists, kids' program staff, facilities, a
+future AI assistant) can understand, buy parts for, build, and repair it.
+
+The known-good example is the PLAY Button project. The templates in `assets/` are taken straight from
+it, so they show the finished style (its 3D model, parts list and breadboard are left in as worked
+examples to replace). JUMP staff can also open the whole project on the shared drive, in the
+`MAKE REQUESTS\PLAY Button` folder: double-click its `index.html`. When in doubt about style or detail,
+match those files.
+
+**Read `references/house-rules.md` first and follow it.** These are JUMP's rules for every project:
+MIT license, beginner-readable code with a header comment in every file, plain language, AGENTS.md +
+one-line CLAUDE.md, footer credit line, JUMP logo on every page, download button in the README,
+GitHub org and privacy checks, commit or push only when asked. If the user's own CLAUDE.md already has
+the same rules, follow theirs where they differ.
+
+## The package
+
+```
+<Project>/
+├── index.html              opens the 3D viewer: the team's front door (internal, not on GitHub)
+├── assembly/               3D viewer (internal, not on GitHub)
+│   ├── index.html          page layout, header links, footer credit
+│   ├── parts-data.js       names, BOM numbers, DigiKey numbers, "what it does", "where it is"
+│   ├── models.js           every part built from simple shapes, in inches
+│   ├── viewer.js           mouse controls, hover, parts list, explode, x-ray (copy as-is)
+│   ├── docs.js             header buttons show the diagram, BOM, README and code in the main area (copy as-is)
+│   ├── update_docs.py      packs README.md, BOM.md and the code into docs-data.js (set CODE_FOLDER)
+│   ├── update-docs.bat     double-click version of update_docs.py
+│   └── docs-data.js        made by update_docs.py; never edit by hand
+├── images/
+│   ├── wiring-diagram.svg  hand-written SVG with numbered badges matching the BOM
+│   ├── breadboard-layout.svg       exact hole-by-hole layout + build order (generated, never hand-edit)
+│   ├── make_breadboard_diagram.py  makes the layout from its LAYOUT section; also refreshes docs-data.js
+│   ├── download-button.svg
+│   └── JUMP_Logo_Alt_White.png   top-right logo on every HTML page (from assets/)
+├── <code folders>          e.g. an Arduino sketch folder with settings.h
+├── BOM.md                  numbered shopping list, DigiKey first
+├── bom-digikey.csv         complete list in DigiKey cart-upload format
+├── bom-digikey-orderN.csv  one per follow-up order, when earlier orders were already placed
+├── README.md               what it is, To install, parts summary, wiring, build steps, tuning, troubleshooting
+├── AGENTS.md               hand-off notes + History table
+├── CLAUDE.md               one line pointing at AGENTS.md
+├── LICENSE                 MIT, "Copyright (c) <year> Jack's Urban Meeting Place (JUMP)"
+└── .gitignore              keeps site photos, sketches, assembly/ and index.html off GitHub
+```
+
+**GitHub vs. internal:** only the code and docs go to GitHub. `assembly/` and the top-level
+`index.html` are internal team resources on the shared drive. Site photos and whiteboard sketches are
+private. Start from `assets/gitignore.txt`. The README should say the 3D viewer is internal and how to
+open it, rather than linking into `assembly/` (that link would be broken on GitHub).
+
+## The one idea that ties it together: BOM numbers
+
+Every part gets a number in BOM.md, and **that same number appears everywhere**: as a black badge on the
+wiring diagram, as a floating badge and tooltip in the 3D viewer, in the CSV's "Customer Reference"
+column, and in README build steps ("Mount the electromagnet (#1)"). This is what lets someone holding
+a part, a diagram, or a screen find the same thing in the others.
+
+- `1`, `2`, ... for DigiKey parts. Keep a part's number stable when its supplier part changes:
+  swap the row's contents instead of renumbering, because renumbering ripples through every file.
+- `H1`, `H2`, ... for hardware-store items (spacers, brackets, tape, lever connectors, heavier wire).
+- `N` (or a short letter) for things already on hand, such as the microcontroller.
+- Existing parts of the exhibit get no number; they're shown in grey as "existing, don't change".
+
+## Workflow
+
+Work in this order. Each step feeds the next, and the user often changes the design midway (that's normal:
+update every affected file, not just the one being discussed).
+
+1. **Understand the exhibit.** Read any site photos and sketches, and ask for measurements that the 3D
+   model and parts depend on (diameters, depths, panel thickness, mounting). Note which numbers are
+   *measured* and which are *estimated from photos*; that distinction is carried into the docs and the
+   viewer.
+2. **Design and code.** Keep code beginner-readable, with all tunables in one settings file marked
+   `<-- TUNE`. Compile it to check (see `references/verification.md`).
+3. **BOM + CSV.** See `references/bom.md` for DigiKey lookup tips, table layout, cost totals, follow-up
+   orders, and the "Things to know before ordering" section.
+4. **Wiring diagram.** See `references/wiring-diagram.md`. Render it to PNG and look at it before showing
+   the user; overlapping labels are the most common problem.
+5. **Breadboard layout + step-by-step build.** Required for every project with a breadboard. See
+   "The breadboard trio" below.
+6. **3D viewer**, with its breadboard matching the layout hole for hole. See "Building the 3D viewer" below.
+7. **Top-level index.html, README, AGENTS.md, LICENSE, .gitignore.** Use the templates in `assets/`.
+8. **Verify, then report** what was checked and what wasn't (e.g. "hover not tried with a real mouse").
+
+## The breadboard trio (always, whenever the build uses a breadboard)
+
+These three always ship together and always agree with each other and with the code's pin settings.
+Whenever any of them, the pin numbers, or the parts change, update all three in the same piece of work.
+
+1. **Exact breadboard layout** (`images/breadboard-layout.svg`), generated by
+   `images/make_breadboard_diagram.py` (copy from `assets/images/`, then edit its LAYOUT section).
+   It shows every hole used: the microcontroller's pins named in place, each resistor, diode, MOSFET and
+   jumper in its actual holes, every wire leaving the board labeled with where it goes, BOM badges, and a
+   numbered "Build it in this order" list. Before laying it out, **pick the microcontroller pins for the
+   most compact layout** (pins beside the free rows, resistors reaching straight from a pin row into a
+   part's row, series/pull-down resistors for off-board parts kept at those parts, supply into the rails
+   nearest the high-current parts). Count the jumpers, aim for the fewest and shortest, and tell the user
+   the before/after. Add a "Check: row X column Y must be pin Z" step to catch a mirrored board.
+2. **Step-by-step build page.** The generator tags every part with its build step and name; the viewer's
+   **Breadboard** page then gives hover tooltips on every part and ◀ Back / Next ▶ buttons (and ← → keys)
+   that place the parts one step at a time from an empty board, highlighting the current step on the board
+   and in the list. Give every new part a step number and a plain-language name. `update_docs.py` packs the
+   SVG into the viewer (`INTERACTIVE_SVGS`); the generator runs it automatically.
+3. **Matching 3D breadboard.** In `models.js`, build the box contents with the breadboard helpers from the
+   template (`bbHole`, `axialPart`, `jumper`, `fromBoard`, `breadboardTexture`) using the **same hole names**
+   as the generator, so each part sits in exactly the same holes in 3D. Outside wires leave from their
+   exact holes and run along the board's edge (not over it). Keep the **Breadboard (from above)** camera
+   button so anyone can compare the 3D board with the 2D layout.
+
+Verify all three: render the layout PNG; screenshot the Breadboard page at step 0, a middle step and a late
+step (`?doc=breadboard&step=4`); screenshot the 3D board from above (`?view=breadboard-top&labels=0`) and
+check it against the layout row by row. Say that hover tooltips weren't tried with a real mouse.
+Details and planning rules: `references/wiring-diagram.md`.
+
+## Building the 3D viewer
+
+Copy `assets/assembly/viewer.js`, `docs.js` and `update-docs.bat` unchanged, copy `update_docs.py` and
+set its `CODE_FOLDER` (and `CODE_FIRST`, the settings file), then fill in templates:
+
+- `assets/assembly/index.html`: replace the `{{...}}` placeholders (project name, subtitle, the header
+  links to the wiring diagram, BOM, README and settings file, credit line, view buttons).
+- `assets/assembly/parts-data.js`: one entry per part. Every BOM row that is physically installed gets
+  an entry, spares and optional parts get `modeled: false`, and existing exhibit parts use
+  `group: "existing"`. "what" says what it does and why; "where" says where to find it in the real thing.
+- `assets/assembly/models.js`: a skeleton with all the helpers (materials, see-through materials,
+  cylinders along any axis, polar positions, ring shapes, wires that stretch with the explode slider)
+  and the breadboard helpers, with the PLAY Button's breadboard as a worked example to replace.
+  Write one small `buildX(group)` function per area of the exhibit.
+
+Conventions that make the viewer work well:
+
+- **Units are inches**; the wall (or floor) is z = 0 and +z points toward the visitor. Put every size in
+  a `SIZE` object at the top, each commented MEASURED or approx, so the next person can correct it.
+- **New parts at real datasheet size**, existing parts at measured or estimated size.
+- Tag every mesh with `userData.partId` (`addMesh` does this). The viewer finds parts by these ids.
+- Use **see-through materials (opacity under 0.6)** for shells, faces and enclosures. The viewer lets
+  hovers pass through them to the parts behind, so a visitor-facing panel never blocks inspection.
+- **Explode groups**: each layer (frame, dish/chassis, electronics box, box contents, face) is its own
+  group with an offset in `EXPLODE`, so the "Pull apart" slider separates layers along z.
+- **Wires** are defined as lists of `[group, x, y, z]` points and rebuilt when the slider moves, so they
+  stay attached to both ends. Add a heat-shrink sleeve with `shrinkAt`.
+- Keep high-current paths visually distinct (thicker wires) and never route them through a breadboard.
+- In `viewer.js`, adjust `VIEWS` (camera positions for Front/Angle/Side) to the exhibit's size and set
+  `XRAY_PARTS` to the ids of the shells and panels that should fade in x-ray mode. View buttons can name
+  any part id (e.g. `data-view="box"`) to fly to it, and such views switch x-ray on automatically.
+- The page footer carries the MIT line and the credit `Built with Claude Code <version> (model: <model>)`.
+- **Every HTML page shows the JUMP logo in the top-right corner of its header, linked to
+  https://jumpboise.org/** (opens in a new tab, `title="Jack's Urban Meeting Place (JUMP)"`). Copy
+  `assets/JUMP_Logo_Alt_White.png` into the project's `images/` folder. The logo is white on clear, so it
+  must sit on a dark or colored header bar (the templates use the JUMP green `#1f8a4c`), never on white.
+  Both page templates already include it; keep it when adapting them.
+- **Document view:** the header buttons (3D model, Wiring diagram, Breadboard, Parts list (BOM), Build guide, Code)
+  swap the main area between the 3D model and nicely rendered documents: Markdown via marked, code with
+  highlight.js colors and one tab per file, BOM numbers drawn as the same black badges, the SVG diagram
+  shown live. A page opened from disk can't read other files, so the text comes from `docs-data.js`.
+  **Run `python assembly/update_docs.py` every time you change README.md, BOM.md or any code file**, or
+  the viewer shows stale text (its bar shows the copy date). The web address remembers the view
+  (`#bom`, `#code`; `?doc=bom` works for screenshots).
+- The page loads three.js r147 from jsDelivr (the last version with plain-script OrbitControls), so it
+  works by double-clicking with no server or build step. It needs internet once.
+
+## README shape
+
+Follow the PLAY Button README. In order: a plain-language "what it is and how it works" (numbered steps),
+a Status line (what's built, tested, or still a guess), **To install** with the download button and
+numbered unzip steps plus the "extract first" tip, Parts list summary pointing at BOM.md with totals,
+the 3D viewer section (internal), Wiring (diagram image + from/to table), Building it (numbered, with BOM
+numbers in each step), Tuning on site, Troubleshooting (what you see → likely cause), License and credit.
+
+## AGENTS.md shape
+
+Sections: what this is and who it's for, ground rules (including which systems must not be touched),
+file map, how it works (with key design decisions and *why*), site facts learned from the owner (dated),
+how to test (exact commands), known-good references, ideas not done yet / open questions, and a
+**History** table (version, date, what changed). Add a History row for every notable change, including
+design pivots and orders placed.
+
+## Verifying
+
+See `references/verification.md` for the headless-Edge screenshot commands (diagram and viewer, including
+URL options like `?view=box&explode=60&xray=1&select=<id>`) and the arduino-cli compile/upload commands.
+Look at every screenshot before telling the user something is done.

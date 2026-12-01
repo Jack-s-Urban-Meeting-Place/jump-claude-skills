@@ -3,6 +3,7 @@
 // Shows the project's other documents in the page's main area, in place of the
 // 3D model: the wiring diagram, the parts list (BOM), the build guide (README)
 // and the code. The header buttons switch between them; "3D model" goes back.
+// "Location" shows the 3D map of the JUMP campus instead (campus.js).
 //
 // The text comes from docs-data.js, which update_docs.py makes from the real
 // files (a page opened from disk isn't allowed to read them directly).
@@ -19,7 +20,7 @@
     breadboard: ["images/breadboard-layout.svg", "Breadboard layout",
       "Exactly which hole every part and wire goes into, with the build order. Click to open it full size."],
   };
-  const TITLES = { model: "3D model", diagram: "Wiring diagram", breadboard: "Breadboard layout", bom: "Parts list (BOM)", readme: "Build guide", code: "Code" };
+  const TITLES = { model: "3D model", diagram: "Wiring diagram", breadboard: "Breadboard layout", bom: "Parts list (BOM)", readme: "Build guide", code: "Code", location: "Location" };
 
   const docView = document.getElementById("docView");
   const data = (typeof DOCS_DATA !== "undefined") ? DOCS_DATA : null;
@@ -213,6 +214,13 @@
     });
     if (name === "model") { docView.innerHTML = ""; return; }
     document.getElementById("tooltip").hidden = true;
+    // Location: the 3D campus map (campus.js) fills the main area.
+    if (name === "location") {
+      if (window.JumpCampus) JumpCampus.mount(docView);
+      else docView.innerHTML = '<div class="doc"><h1>Location map missing</h1><p>Copy <code>campus.js</code> and ' +
+        "<code>campus-data.js</code> from the jump-attractor-docs skill into <code>assembly/</code>.</p></div>";
+      return;
+    }
     if (name === "breadboard" && data && data.svgs && data.svgs.breadboard) docView.innerHTML = renderBreadboard();
     else if (DRAWINGS[name]) docView.innerHTML = renderDrawing(name);
     else if (name === "code") docView.innerHTML = renderCode();

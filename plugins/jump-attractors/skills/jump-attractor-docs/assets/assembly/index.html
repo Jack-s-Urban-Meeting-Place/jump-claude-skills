@@ -185,12 +185,31 @@
     .bb-part.current { filter: drop-shadow(0 0 3px #ffb300) drop-shadow(0 0 6px #ffb300); }
     .bb-step.current text { fill: #b26a00; font-weight: 700; }
     .doc pre.code { font: 13.5px/1.55 Consolas, "Cascadia Mono", monospace; background: #fbfcfa; max-height: none; }
+    /* Location page: 3D campus map with a side panel (campus.js) */
+    body[data-mode="location"] #docView { overflow: hidden; }
+    .campus { display: flex; height: 100%; }
+    .campus-map { flex: 1; position: relative; min-width: 0; touch-action: none; }
+    .campus-map canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    .campus-panel {
+      width: 320px; flex: none; overflow-y: auto; background: var(--panel);
+      border-left: 1px solid var(--line); padding: 14px 16px; font-size: 14px;
+    }
+    .campus-panel h2 { font-size: 17px; margin: 0 0 6px; }
+    .campus-panel p { margin: 6px 0; }
+    .campus-panel a { color: var(--green); }
+    .campus-views { margin: 10px 0; }
+    .campus-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .campus-check input { accent-color: var(--green); width: 17px; height: 17px; }
+    .campus-info { padding: 10px 0; margin-top: 10px; border-top: 1px solid var(--line); min-height: 70px; }
     @media (max-width: 760px) {
       main { flex-direction: column; }
       #viewer { flex: none; height: 55vh; }
       aside { width: 100%; border-left: 0; border-top: 1px solid var(--line); flex: 1; }
       .doc { margin: 12px; padding: 18px 16px; font-size: 15px; }
       .doc-bar { padding: 8px 12px; }
+      .campus { flex-direction: column; }
+      .campus-map { flex: none; height: 55vh; }
+      .campus-panel { width: 100%; border-left: 0; border-top: 1px solid var(--line); flex: 1; }
     }
   </style>
 </head>
@@ -209,6 +228,7 @@
       <a href="#bom" data-doc="bom">Parts list (BOM)</a>
       <a href="#readme" data-doc="readme">Build guide</a>
       <a href="#code" data-doc="code">Code</a>
+      <a href="#location" data-doc="location">Location</a>   <!-- 3D map of the JUMP campus (campus.js) -->
     </nav>
     <a class="site-logo" href="https://jumpboise.org/" target="_blank" rel="noopener" title="Jack's Urban Meeting Place (JUMP)">
       <img src="../images/JUMP_Logo_Alt_White.png" alt="JUMP, Jack's Urban Meeting Place">
@@ -260,6 +280,8 @@
   <script src="models.js"></script>
   <script src="viewer.js"></script>
   <script src="docs-data.js"></script>
+  <script src="campus-data.js"></script>
+  <script src="campus.js"></script>
   <script src="docs.js"></script>
 </body>
 </html>

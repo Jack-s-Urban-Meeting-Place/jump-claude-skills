@@ -14,6 +14,8 @@ PLAY Button:
 5. An exact **breadboard layout** with a click-through, step-by-step build page.
 6. An interactive **3D assembly viewer** (hover any part for its name and part number, pull it apart,
    see through it), plus an `index.html` that opens it.
+7. A **Location** button in the viewer: a 3D map of the JUMP campus block with a pin showing where the
+   exhibit is.
 
 It also carries **JUMP's house rules** for every project: MIT license, beginner-readable code, plain
 language, the JUMP logo on every page, and checks before anything goes on GitHub. You can read them in

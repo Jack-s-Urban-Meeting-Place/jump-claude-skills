@@ -1,6 +1,6 @@
 ---
 name: jump-attractor-docs
-description: Build or update the full JUMP documentation package for a hardware/interactive-exhibit project ("JUMP Attractors"), the style first made for the PLAY Button. The package: a plain-language README with a download button and build steps, AGENTS.md hand-off notes with history, a numbered BOM with DigiKey part numbers and a cart-upload CSV, a numbered SVG wiring diagram, an exact hole-by-hole breadboard layout with an interactive step-by-step build page, an interactive 3D assembly viewer that matches the breadboard hole for hole (hover for part names and part numbers, pull-apart slider, x-ray), and a top-level index.html that opens the viewer. Use this whenever the user wants to document, spec out, plan the parts for, make a BOM or wiring diagram for, or make a 3D assembly of an exhibit, installation, Arduino/microcontroller build, sensor retrofit or other physical JUMP project, or says "do the PLAY Button style docs", "make the documentation package", or "set this up like the PLAY Button", even if they only ask for one piece of it.
+description: Build or update the full JUMP documentation package for a hardware/interactive-exhibit project ("JUMP Attractors"), the style first made for the PLAY Button. The package: a plain-language README with a download button and build steps, AGENTS.md hand-off notes with history, a numbered BOM with DigiKey part numbers and a cart-upload CSV, a numbered SVG wiring diagram, an exact hole-by-hole breadboard layout with an interactive step-by-step build page, an interactive 3D assembly viewer that matches the breadboard hole for hole (hover for part names and part numbers, pull-apart slider, x-ray), a Location button with a 3D map of the JUMP campus pinning where the exhibit is, and a top-level index.html that opens the viewer. Use this whenever the user wants to document, spec out, plan the parts for, make a BOM or wiring diagram for, make a 3D assembly of, or show where on campus is an exhibit, installation, Arduino/microcontroller build, sensor retrofit or other physical JUMP project, or says "do the PLAY Button style docs", "make the documentation package", or "set this up like the PLAY Button", even if they only ask for one piece of it.
 ---
 
 # JUMP Attractor documentation package
@@ -34,7 +34,11 @@ the same rules, follow theirs where they differ.
 │   ├── docs.js             header buttons show the diagram, BOM, README and code in the main area (copy as-is)
 │   ├── update_docs.py      packs README.md, BOM.md and the code into docs-data.js (set CODE_FOLDER)
 │   ├── update-docs.bat     double-click version of update_docs.py
-│   └── docs-data.js        made by update_docs.py; never edit by hand
+│   ├── docs-data.js        made by update_docs.py; never edit by hand
+│   ├── campus.js           the "Location" page: 3D map of the JUMP campus with the exhibit's pin (copy as-is)
+│   ├── campus-data.js      the campus block from OpenStreetMap (copy as-is; made by make_campus_data.py)
+│   ├── make_campus_data.py refreshes campus-data.js (only needed to fix or update the map)
+│   └── campus_lidar.py     measures heights, roofs and trees from the USGS lidar scan (used by make_campus_data.py --lidar)
 ├── images/
 │   ├── wiring-diagram.svg  hand-written SVG with numbered badges matching the BOM
 │   ├── breadboard-layout.svg       exact hole-by-hole layout + build order (generated, never hand-edit)
@@ -88,6 +92,7 @@ update every affected file, not just the one being discussed).
 5. **Breadboard layout + step-by-step build.** Required for every project with a breadboard. See
    "The breadboard trio" below.
 6. **3D viewer**, with its breadboard matching the layout hole for hole. See "Building the 3D viewer" below.
+   Ask where the exhibit is (building, floor, which wall or room) and set its pin: see "The Location page".
 7. **Top-level index.html, README, AGENTS.md, LICENSE, .gitignore.** Use the templates in `assets/`.
 8. **Verify, then report** what was checked and what wasn't (e.g. "hover not tried with a real mouse").
 
@@ -123,7 +128,7 @@ Details and planning rules: `references/wiring-diagram.md`.
 
 ## Building the 3D viewer
 
-Copy `assets/assembly/viewer.js`, `docs.js` and `update-docs.bat` unchanged, copy `update_docs.py` and
+Copy `assets/assembly/viewer.js`, `docs.js`, `update-docs.bat`, `campus.js` and `campus-data.js` unchanged, copy `update_docs.py` and
 set its `CODE_FOLDER` (and `CODE_FIRST`, the settings file), then fill in templates:
 
 - `assets/assembly/index.html`: replace the `{{...}}` placeholders (project name, subtitle, the header
@@ -158,7 +163,8 @@ Conventions that make the viewer work well:
   `assets/JUMP_Logo_Alt_White.png` into the project's `images/` folder. The logo is white on clear, so it
   must sit on a dark or colored header bar (the templates use the JUMP green `#1f8a4c`), never on white.
   Both page templates already include it; keep it when adapting them.
-- **Document view:** the header buttons (3D model, Wiring diagram, Breadboard, Parts list (BOM), Build guide, Code)
+- **Document view:** the header buttons (3D model, Wiring diagram, Breadboard, Parts list (BOM), Build guide, Code,
+  and Location, which shows the campus map described below)
   swap the main area between the 3D model and nicely rendered documents: Markdown via marked, code with
   highlight.js colors and one tab per file, BOM numbers drawn as the same black badges, the SVG diagram
   shown live. A page opened from disk can't read other files, so the text comes from `docs-data.js`.
@@ -168,10 +174,38 @@ Conventions that make the viewer work well:
 - The page loads three.js r147 from jsDelivr (the last version with plain-script OrbitControls), so it
   works by double-clicking with no server or build step. It needs internet once.
 
+## The Location page (where the exhibit is on campus)
+
+The viewer's **Location** button shows a 3D map of the JUMP campus block (9th to 11th St, Myrtle to
+Front St: the JUMP building, the J.R. Simplot Company headquarters, lawns, paths and the streets
+around it) with a yellow pin on the exhibit. Visitors can spin and zoom it, point at buildings for
+their names, and switch between whole block, from above, from across Myrtle St and close to the pin.
+
+- Copy `assets/assembly/campus.js` and `campus-data.js` unchanged. They're the same for every project.
+- Set the pin in `parts-data.js` → `EXHIBIT_LOCATION`: name, building, floor, `x`/`y` and a plain-words
+  `where` ("Ground floor, by the east doors"). `x`/`y` are feet east/north of the middle of the JUMP
+  building. To find them, open the Location page and click the spot: the panel prints the numbers.
+  If the user doesn't know the spot yet, leave the example and say so in the report.
+- The map comes from **OpenStreetMap** (building outlines, lawns, paths, streets) and a **USGS lidar
+  scan** flown 2023-10-24 (real building heights, stepped roof shapes, 125 trees), both credited on the
+  page. `assets/assembly/make_campus_data.py` makes it; `--lidar` re-measures from the scan (downloads two
+  73 MB tiles into Downloads, needs `pip install laspy lazrs`), and a run without `--lidar` keeps the
+  measurements already in `campus-data.js`. After changing the map, copy the new `campus-data.js` into the
+  skill's `assets/assembly/` too, so every project gets it.
+- **Don't build from Google Maps, Google Earth or Street View**, not even from screenshots used only as
+  reference for photogrammetry: their terms forbid making 3D content from their imagery. Looking at
+  Street View the way a person would (to count floors, say) is fine.
+- There is no 3D model of the inside of JUMP yet. When there is one, it belongs in `campus.js` as an
+  extra layer (see the skill repo's AGENTS.md, "Ideas not done yet").
+- The README gets a short **Where it is** line (building, floor, spot in words) near the top.
+
+Verify: screenshot `?doc=location&campus=angle`, `campus=top` and `campus=pin`, and check the pin is in
+the right place on the map.
+
 ## README shape
 
 Follow the PLAY Button README. In order: a plain-language "what it is and how it works" (numbered steps),
-a Status line (what's built, tested, or still a guess), **To install** with the download button and
+a "Where it is" line (building, floor, spot), a Status line (what's built, tested, or still a guess), **To install** with the download button and
 numbered unzip steps plus the "extract first" tip, Parts list summary pointing at BOM.md with totals,
 the 3D viewer section (internal), Wiring (diagram image + from/to table), Building it (numbered, with BOM
 numbers in each step), Tuning on site, Troubleshooting (what you see → likely cause), License and credit.

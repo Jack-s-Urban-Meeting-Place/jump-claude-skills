@@ -21,6 +21,8 @@ Start-Process -FilePath $edge -Wait -ArgumentList "--headless=new","--use-angle=
 - Viewer URL options: `view=front|angle|side|<part id>`, `explode=0..100`, `xray=1`, `existing=0`,
   `labels=0`, `select=<part id>`. Check at least: default view, pulled apart, a close-up of the
   electronics box with x-ray, and a close-up of whatever part does the main job.
+- Location page (campus map): `index.html?doc=location&campus=angle|top|street|pin`. Check the pin
+  sits on the right spot. Add `&seethrough=0` to see JUMP's measured roof solid.
 - Screenshots can't test hover with a real mouse; say so in the report.
 
 ## Arduino projects

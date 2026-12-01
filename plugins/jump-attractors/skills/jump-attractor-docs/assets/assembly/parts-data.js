@@ -66,6 +66,19 @@ const PARTS = [
     where: "Where it is." },
 ];
 
+// ----- Where the exhibit is on the JUMP campus (the "Location" page, campus.js) -----
+// x and y are feet east and north of the middle of the JUMP building. To find them, open the
+// Location page and click the spot on the map: it shows the numbers to put here.
+// floor: which floor of JUMP it's on (1 = ground floor), or 1 for things outdoors.
+// building: "JUMP", another building's name, or "Outdoors".
+const EXHIBIT_LOCATION = {
+  name: "{{PROJECT_NAME}}",
+  building: "JUMP",
+  floor: 1,
+  x: 0, y: 0,   // EXAMPLE: the middle of JUMP. Replace with the real spot.
+  where: "{{Where to find it, in words: e.g. 'Ground floor, by the east doors, left of the stairs.'}}",
+};
+
 // Look up a part by its id, e.g. partById("nano").
 function partById(id) {
   return PARTS.find(function (part) { return part.id === id; });

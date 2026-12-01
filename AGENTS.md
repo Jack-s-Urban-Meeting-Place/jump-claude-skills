@@ -8,7 +8,7 @@ A Claude Code plugin marketplace for **JUMP (Jack's Urban Meeting Place)** in Bo
 `jump-attractor-docs` skill with JUMP staff so anyone can make the documentation package for an
 interactive exhibit ("JUMP Attractor"): README with download button, AGENTS.md, numbered DigiKey BOM +
 cart CSV, numbered SVG wiring diagram, breadboard trio (exact layout, step-by-step page, matching 3D),
-and a three.js assembly viewer. Many users are artists and non-technical staff, so install steps and
+a three.js assembly viewer, and a Location page with a 3D map of the JUMP campus. Many users are artists and non-technical staff, so install steps and
 wording stay plain.
 
 ## Ground rules
@@ -28,6 +28,8 @@ wording stay plain.
 | `plugins/jump-attractors/skills/jump-attractor-docs/SKILL.md` | The skill instructions |
 | `.../jump-attractor-docs/references/` | house-rules.md, bom.md, wiring-diagram.md, verification.md |
 | `.../jump-attractor-docs/assets/` | Templates: assembly viewer, top-level index.html, breadboard generator, logo, download button, gitignore, LICENSE |
+| `.../assets/assembly/campus.js`, `campus-data.js`, `make_campus_data.py` | Location page: 3D campus map (9th–11th St, Myrtle–Front St) built from OpenStreetMap, with the exhibit's pin set in `parts-data.js` |
+| `.../assets/assembly/campus_lidar.py` | Measures real building heights, roof shapes and trees from the USGS 3DEP lidar scan (flown 2023-10-24) for `make_campus_data.py --lidar` |
 | `install-windows.bat`, `install-mac.command` | Copy the skill to `~/.claude/skills/` |
 | `make_skill_zip.py` → `downloads/jump-attractor-docs.zip` | Zip for claude.ai upload |
 | `images/` | README download button and JUMP logo |
@@ -54,6 +56,13 @@ top of `SKILL.md` decides when Claude reaches for the skill, so keep the trigger
 
 ## Ideas not done yet
 
+- **Inside of JUMP in 3D** for the Location map. Plan: model it in Blender, export a `.glb`, pack it into a
+  `campus-interior.js` (base64, so it opens from disk like docs-data.js), load it in `campus.js` with
+  three.js r147's `GLTFLoader`, and add a floor picker. Then pins can sit in real rooms.
+- Sharper roofs and walls: the lidar roof is a 5 ft grid, so angled walls look stepped. Could trace
+  each roof level's outline instead, or model the two big buildings by hand in Blender using the lidar
+  as a guide. Staff photogrammetry (own photos, not Google's) or a licensed drone flight could add colour.
+
 - Publish to the JUMP organization's plugin catalog in claude.ai, so staff can find it without GitHub.
 - More skills (exhibit maintenance logs, project write-ups) as new folders under `skills/`.
 
@@ -62,3 +71,5 @@ top of `SKILL.md` decides when Claude reaches for the skill, so keep the trigger
 | Version | Date | What changed |
 |---|---|---|
 | 1.0.0 | 2026-12-01 | First shareable version. Skill copied from the PLAY Button session; personal paths removed; JUMP house rules bundled as `references/house-rules.md`; installers, plugin marketplace and claude.ai zip added. |
+| 1.1.0 | 2026-12-01 | Location button in the viewer: a 3D map of the JUMP campus block (from OpenStreetMap, not Google, whose terms forbid copying) with a pin for the exhibit set by `EXHIBIT_LOCATION` in `parts-data.js`. Added `campus.js`, `campus-data.js`, `make_campus_data.py`; SKILL.md, verification notes and README updated. |
+| 1.2.0 | 2026-12-01 | Campus map uses real measurements from the free USGS 3DEP lidar scan (flown 2023-10-24): building heights (JUMP 112 ft, Simplot HQ 148 ft at their highest roofs, up from estimates of 75 and 115), stepped roof shapes, and 125 trees. Added `campus_lidar.py` and `make_campus_data.py --lidar`. Decided against Google: no copying their imagery (even screenshots for photogrammetry) and no embedded Google map, so JUMP keeps a 3D map it controls. |

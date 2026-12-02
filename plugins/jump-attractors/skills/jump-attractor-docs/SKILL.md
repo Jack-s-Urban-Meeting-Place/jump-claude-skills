@@ -1,6 +1,6 @@
 ---
 name: jump-attractor-docs
-description: Build or update the full JUMP documentation package for a hardware/interactive-exhibit project ("JUMP Attractors"), the style first made for the PLAY Button. The package: a plain-language README with a download button and build steps, AGENTS.md hand-off notes with history, a numbered BOM with DigiKey part numbers and a cart-upload CSV, a numbered SVG wiring diagram, an exact hole-by-hole breadboard layout with an interactive step-by-step build page, an interactive 3D assembly viewer that matches the breadboard hole for hole (hover for part names and part numbers, pull-apart slider, x-ray), a Location button with a 3D map of the JUMP campus pinning where the exhibit is, and a top-level index.html that opens the viewer. Use this whenever the user wants to document, spec out, plan the parts for, make a BOM or wiring diagram for, make a 3D assembly of, or show where on campus is an exhibit, installation, Arduino/microcontroller build, sensor retrofit or other physical JUMP project, or says "do the PLAY Button style docs", "make the documentation package", or "set this up like the PLAY Button", even if they only ask for one piece of it.
+description: Build or update the full JUMP documentation package for a hardware/interactive-exhibit project ("JUMP Attractors"), the style first made for the PLAY Button. The package: a plain-language README with a download button and build steps, AGENTS.md hand-off notes with history, a numbered BOM with DigiKey part numbers and a cart-upload CSV, a numbered SVG wiring diagram, an exact hole-by-hole breadboard layout with an interactive step-by-step build page, an interactive 3D assembly viewer that matches the breadboard hole for hole (hover for part names and part numbers, pull-apart slider, x-ray), built from simple shapes or straight from the project's CAD/STEP assembly, a Location button with a 3D map of the JUMP campus pinning where the exhibit is, and a top-level index.html that opens the viewer. Use this whenever the user wants to document, spec out, plan the parts for, make a BOM or wiring diagram for, make a 3D assembly of (including from a .step/.stp CAD file), or show where on campus is an exhibit, installation, Arduino/microcontroller build, sensor retrofit or other physical JUMP project, or says "do the PLAY Button style docs", "make the documentation package", or "set this up like the PLAY Button", even if they only ask for one piece of it.
 ---
 
 # JUMP Attractor documentation package
@@ -29,7 +29,8 @@ the same rules, follow theirs where they differ.
 ├── assembly/               3D viewer (internal, not on GitHub)
 │   ├── index.html          page layout, header links, footer credit
 │   ├── parts-data.js       names, BOM numbers, DigiKey numbers, "what it does", "where it is"
-│   ├── models.js           every part built from simple shapes, in inches
+│   ├── models.js           every part built from simple shapes, in inches (or from a CAD file: see below)
+│   ├── step-converter.html, step-converter.js, step-model-data.js   only when there's a CAD file
 │   ├── viewer.js           mouse controls, hover, parts list, explode, x-ray (copy as-is)
 │   ├── docs.js             header buttons show the diagram, BOM, README and code in the main area (copy as-is)
 │   ├── update_docs.py      packs README.md, BOM.md and the code into docs-data.js (set CODE_FOLDER)
@@ -91,7 +92,8 @@ update every affected file, not just the one being discussed).
    the user; overlapping labels are the most common problem.
 5. **Breadboard layout + step-by-step build.** Required for every project with a breadboard. See
    "The breadboard trio" below.
-6. **3D viewer**, with its breadboard matching the layout hole for hole. See "Building the 3D viewer" below.
+6. **3D viewer**, with its breadboard matching the layout hole for hole. See "Building the 3D viewer" below
+   (and "Building the 3D viewer from a CAD file" when there's a STEP file).
    Ask where the exhibit is (building, floor, which wall or room) and set its pin: see "The Location page".
 7. **Top-level index.html, README, AGENTS.md, LICENSE, .gitignore.** Use the templates in `assets/`.
 8. **Verify, then report** what was checked and what wasn't (e.g. "hover not tried with a real mouse").
@@ -173,6 +175,60 @@ Conventions that make the viewer work well:
   (`#bom`, `#code`; `?doc=bom` works for screenshots).
 - The page loads three.js r147 from jsDelivr (the last version with plain-script OrbitControls), so it
   works by double-clicking with no server or build step. It needs internet once.
+- Parts bought somewhere other than DigiKey get `store: "Amazon"` (or "McMaster"…) in `parts-data.js`;
+  the tooltip and details panel then show that store's name next to the part number.
+
+## Building the 3D viewer from a CAD file
+
+**When:** the project has a real CAD assembly (a `.step` / `.stp` file exported from SolidWorks,
+Fusion, Onshape, FreeCAD…), usually because someone designed a mount, frame or enclosure. Then the
+viewer shows the real design, down to every screw and circuit board, instead of hand-made shapes. If
+there's no CAD file, or only a sketch, build `models.js` from simple shapes as above. (Mixing is fine:
+a CAD model can still have breadboard or wire helpers copied in from the plain template.)
+First used for the Laser Cube mount.
+
+1. **Convert the STEP file once.** Copy `assets/assembly/step-converter.html` and `step-converter.js`
+   into the project's `assembly/` folder. The user double-clicks `step-converter.html`, chooses the
+   STEP file, waits (about a minute for a big assembly; the page may freeze meanwhile), and clicks
+   **Save step-model-data.js** into `assembly/`. It reads the file in the browser with occt-import-js
+   (OpenCascade, from jsDelivr, needs internet) and keeps each solid's name, top-level group, colour and
+   assembly path, with positions packed as 16-bit numbers. Expect a few MB; `linearDeflection` in
+   `STEP_DETAIL` trades smoothness for size. Run it again whenever the CAD file changes. Claude can't
+   click a file picker in headless Edge, so ask the user to do this step.
+2. **Load it.** In `assembly/index.html`, uncomment `<script src="step-model-data.js">` (it must come
+   before `models.js`).
+3. **Make `models.js` from `assets/assembly/models-from-cad.js`** (rename it). Everything to change is in
+   its SETTINGS block, pre-filled with the Laser Cube as a worked example to replace:
+   - `cadToViewer`: CAD files are in mm and often z-up; the viewer is inches, y-up, +z toward the
+     visitor. Use a turn (swap two axes, flip one sign), never a plain swap, which mirrors the model.
+   - `PART_RULES`: **top-level CAD group name → part id** in `parts-data.js`. A function of the solid's
+     own name splits one group into several BOM parts (e.g. washers vs. screws by McMaster number).
+     To find the group names, open the viewer and press F12: the Console lists every group with its
+     solid count and example names, and warns about groups no rule claims (those aren't drawn unless
+     `DEFAULT_PART` is set). Or read them with Node:
+     `node -e "eval(require('fs').readFileSync('assembly/step-model-data.js','utf8')+';global.M=STEP_MODEL');const c={};M.solids.forEach(s=>c[s.group]=(c[s.group]||0)+1);console.log(c)"`
+   - `EXPLODE`: how far each part id slides for "Pull apart" (unlisted parts stay put).
+   - `NICE_NAMES`: friendly names for CAD codes, matched on the start of the name. The tooltip shows the
+     BOM part, then the exact piece: "Galvo scanner › S107-496853". McMaster names
+     (`92545A159_Knurled-Head Thumb Screw`) are tidied automatically; codes like `ASM0004` are hidden.
+   - `LOOK`: shine per part (colours come from the CAD file).
+   - `CASE_GROUPS`: for a bought device modeled inside (projector, controller), its outer case pieces
+     are found automatically (solids nearly as big as the device in two directions) and fade in x-ray
+     mode, so the boards inside show. Whole parts that should fade still go in `XRAY_PARTS` in
+     `viewer.js`.
+4. **viewer.js is unchanged:** the template already shows `userData.subName` in the tooltip, adds a
+   "You clicked" row with the CAD name, and fades `userData.xray` shapes. Just set `VIEWS` to the
+   model's size (look at the Front/Angle/Side screenshots and adjust).
+5. **What goes on GitHub:** `step-converter.*` and the `models.js` are code; the STEP file and
+   `step-model-data.js` are large and may be a supplier's or the designer's work, so ask before
+   publishing them (`assembly/` is internal by default anyway).
+
+Verify with headless Edge (`references/verification.md`); give it a bigger budget for a big model
+(`--virtual-time-budget=20000`). Screenshot the default view, `?explode=100`, `?xray=1` (the case should
+fade and the inside show), and `?select=<part id>` for a part split by a function rule. Check the model
+stands upright and isn't mirrored (text, threads, a known left/right feature). Check the Console output
+(`--enable-logging=stderr --v=0`, or open it in a normal browser with F12) has no "No BOM part" warning
+for groups that should show. Say that tooltip sub-part names weren't tried with a real mouse.
 
 ## The Location page (where the exhibit is on campus)
 

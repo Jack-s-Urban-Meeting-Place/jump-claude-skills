@@ -29,6 +29,7 @@ wording stay plain.
 | `.../jump-attractor-docs/references/` | house-rules.md, bom.md, wiring-diagram.md, verification.md |
 | `.../jump-attractor-docs/assets/` | Templates: assembly viewer, top-level index.html, breadboard generator, logo, download button, gitignore, LICENSE |
 | `.../assets/assembly/campus.js`, `campus-data.js`, `make_campus_data.py` | Location page: 3D campus map (9th–11th St, Myrtle–Front St) built from OpenStreetMap, with the exhibit's pin set in `parts-data.js` |
+| `.../assets/assembly/step-converter.html`, `step-converter.js`, `models-from-cad.js` | 3D viewer from a CAD file: the converter turns a .step into `step-model-data.js` in the browser (occt-import-js 0.0.23); `models-from-cad.js` is the models.js template that maps CAD groups to BOM parts |
 | `.../assets/assembly/campus_lidar.py` | Measures real building heights, roof shapes and trees from the USGS 3DEP lidar scan (flown 2023-10-24) for `make_campus_data.py --lidar` |
 | `install-windows.bat`, `install-mac.command` | Copy the skill to `~/.claude/skills/` |
 | `make_skill_zip.py` → `downloads/jump-attractor-docs.zip` | Zip for claude.ai upload |
@@ -52,6 +53,8 @@ top of `SKILL.md` decides when Claude reaches for the skill, so keep the trigger
 
 - The PLAY Button project (JUMP shared drive, `MAKE REQUESTS\PLAY Button`): the package the skill
   describes, end to end.
+- The Laser Cube project (JUMP shared drive, `MAKE REQUESTS\Laser Cube`): the first 3D viewer built
+  from a CAD file (`assembly/step-converter.html`, `assembly/models.js`).
 - README style: https://github.com/Jack-s-Urban-Meeting-Place/laser-frame-studio
 
 ## Ideas not done yet
@@ -73,3 +76,4 @@ top of `SKILL.md` decides when Claude reaches for the skill, so keep the trigger
 | 1.0.0 | 2026-12-01 | First shareable version. Skill copied from the PLAY Button session; personal paths removed; JUMP house rules bundled as `references/house-rules.md`; installers, plugin marketplace and claude.ai zip added. |
 | 1.1.0 | 2026-12-01 | Location button in the viewer: a 3D map of the JUMP campus block (from OpenStreetMap, not Google, whose terms forbid copying) with a pin for the exhibit set by `EXHIBIT_LOCATION` in `parts-data.js`. Added `campus.js`, `campus-data.js`, `make_campus_data.py`; SKILL.md, verification notes and README updated. |
 | 1.2.0 | 2026-12-01 | Campus map uses real measurements from the free USGS 3DEP lidar scan (flown 2023-10-24): building heights (JUMP 112 ft, Simplot HQ 148 ft at their highest roofs, up from estimates of 75 and 115), stepped roof shapes, and 125 trees. Added `campus_lidar.py` and `make_campus_data.py --lidar`. Decided against Google: no copying their imagery (even screenshots for photogrammetry) and no embedded Google map, so JUMP keeps a 3D map it controls. |
+| 1.3.0 | 2026-12-02 | 3D viewer can be built from the project's CAD file (first done for the Laser Cube mount). Added `step-converter.html`/`.js` (STEP → `step-model-data.js`, keeping each solid's name, group, colour and assembly path) and the `models-from-cad.js` template (PART_RULES, NICE_NAMES, per-part looks, automatic see-through case, explode per part). Template `viewer.js` now shows the exact CAD piece under the pointer, a "You clicked" row, a `store` label for non-DigiKey parts, and fades shapes tagged `userData.xray`; harmless for shape-built models. New SKILL.md section "Building the 3D viewer from a CAD file". |

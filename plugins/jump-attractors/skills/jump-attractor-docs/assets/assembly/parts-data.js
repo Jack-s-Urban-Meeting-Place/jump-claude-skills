@@ -8,6 +8,9 @@
 //   bom      the "#" from BOM.md ("1".."N", "H1".. for hardware store, "N" for on-hand), or "" if none
 //   group    "new" (buy from DigiKey), "store" (hardware store), "onhand" (already have),
 //            "existing" (part of the original exhibit; don't change it)
+//   pn, url  the part number and its web page; maker = the maker's own part number
+//   store    optional: where pn is from ("Amazon", "McMaster"…), shown as the link's label.
+//            Leave it out for DigiKey.
 //   modeled  false = in the BOM but not drawn in 3D (spares and optional parts)
 //   what     what it does, and why it's there, in plain language
 //   where    where to find it on the real exhibit

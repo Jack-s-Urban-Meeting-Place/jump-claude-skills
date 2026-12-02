@@ -3,6 +3,14 @@
 // Runs the 3D assembly page: sets up the camera and mouse controls, builds the
 // models (models.js), and handles pointing at parts, the parts list, the
 // explode slider, and the view buttons. Part names come from parts-data.js.
+//
+// Works with both kinds of models.js: parts built from simple shapes, or parts
+// made from a CAD file (models-from-cad.js). For CAD models it also uses three
+// optional tags that models.js puts on a shape (plain-shape models simply don't
+// set them, and nothing changes):
+//   mesh.userData.subName  the exact piece under the pointer, shown under the part name
+//   mesh.userData.cadName  that piece's name in the CAD file, shown when you click it
+//   mesh.userData.xray     true = fades in x-ray mode (e.g. a bought device's outer case)
 // ---------------------------------------------------------------------------
 
 (function () {
@@ -133,6 +141,7 @@
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const tooltip = document.getElementById("tooltip");
+  let hoveredMesh = null;   // the exact shape under the pointer (for CAD models: its sub-part name)
 
   function partUnderPointer(event) {
     const rect = renderer.domElement.getBoundingClientRect();
@@ -146,21 +155,25 @@
       return !m.transparent || m.opacity >= 0.6;
     });
     const hit = solid || hits[0];
+    hoveredMesh = hit ? hit.object : null;
     return hit ? hit.object.userData.partId : null;
   }
 
-  function label(part) {
+  // The store name comes from part.store ("Amazon", "McMaster"…); DigiKey if not given.
+  function label(part, mesh) {
     const number = part.bom ? '<span class="tip-num">' + part.bom + "</span> " : "";
-    const pn = part.pn ? '<br><span class="tip-pn">DigiKey ' + part.pn + "</span>" : "";
-    const existing = part.group === "existing" ? '<br><span class="tip-pn">existing button part</span>' : "";
-    return number + "<b>" + part.name + "</b>" + pn + existing;
+    const pn = part.pn ? '<br><span class="tip-pn">' + (part.store || "DigiKey") + " " + part.pn + "</span>" : "";
+    const existing = part.group === "existing" ? '<br><span class="tip-pn">existing, don’t change</span>' : "";
+    const sub = mesh && mesh.userData.subName && mesh.userData.subName !== part.name
+      ? '<br><span class="tip-sub">' + mesh.userData.subName + "</span>" : "";   // CAD models: the exact piece
+    return number + "<b>" + part.name + "</b>" + sub + pn + existing;
   }
 
   renderer.domElement.addEventListener("pointermove", function (event) {
     const id = partUnderPointer(event);
     if (id !== hoveredId) { hoveredId = id; refreshHighlights(); }
     if (id) {
-      tooltip.innerHTML = label(partById(id));
+      tooltip.innerHTML = label(partById(id), hoveredMesh);
       tooltip.style.left = Math.min(event.clientX + 16, window.innerWidth - 260) + "px";
       tooltip.style.top = (event.clientY + 16) + "px";
       tooltip.hidden = false;
@@ -177,12 +190,14 @@
   renderer.domElement.addEventListener("pointerdown", function (e) { downAt = [e.clientX, e.clientY]; });
   renderer.domElement.addEventListener("pointerup", function (e) {
     if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
-    select(partUnderPointer(e));
+    const id = partUnderPointer(e);
+    select(id, hoveredMesh);
   });
 
   // ----- Details panel -----
+  // `mesh` (optional) is the exact shape that was clicked; CAD models name it.
   const infoEl = document.getElementById("info");
-  function select(id) {
+  function select(id, mesh) {
     selectedId = id;
     refreshHighlights();
     if (!id) {
@@ -192,9 +207,15 @@
     const p = partById(id);
     const rows = [];
     if (p.bom) rows.push("<dt>BOM #</dt><dd>" + p.bom + "</dd>");
-    if (p.pn) rows.push('<dt>DigiKey</dt><dd><a href="' + p.url + '" target="_blank" rel="noopener">' + p.pn + "</a></dd>");
+    if (p.pn) rows.push("<dt>" + (p.store || "DigiKey") + '</dt><dd><a href="' + p.url + '" target="_blank" rel="noopener">' + p.pn + "</a></dd>");
     if (p.maker) rows.push("<dt>Maker</dt><dd>" + p.maker + "</dd>");
-    if (p.group === "existing") rows.push("<dt>Status</dt><dd>Part of the original button. Don't change it.</dd>");
+    if (p.group === "existing") rows.push("<dt>Status</dt><dd>Part of the existing exhibit. Don't change it.</dd>");
+    // CAD models: the exact piece that was clicked, with its name in the CAD file.
+    if (mesh && mesh.userData.subName && mesh.userData.subName !== p.name) {
+      rows.push("<dt>You clicked</dt><dd>" + mesh.userData.subName +
+        (mesh.userData.cadName && mesh.userData.subName.indexOf(mesh.userData.cadName) < 0
+          ? ' <span class="muted">(CAD: ' + mesh.userData.cadName + ")</span>" : "") + "</dd>");
+    }
     infoEl.innerHTML =
       '<h2>' + (p.bom ? '<span class="num">' + p.bom + "</span>" : "") + p.name + "</h2>" +
       "<dl>" + rows.join("") + "</dl>" +
@@ -204,7 +225,7 @@
 
   // ----- Parts list -----
   const GROUP_TITLES = {
-    new: "Parts to buy (DigiKey)", onhand: "Already on hand",
+    new: "Parts to buy", onhand: "Already on hand",
     store: "Hardware store", existing: "Existing exhibit (don't change)",
   };
   const listEl = document.getElementById("partList");
@@ -283,20 +304,22 @@
   });
 
   // Parts that turn see-through in x-ray mode. The foil is included because the
-  // box now sits right behind it.
+  // box now sits right behind it. Single shapes tagged userData.xray in models.js
+  // (e.g. a CAD device's outer case) fade too.
   const XRAY_PARTS = ["frame", "dish", "gasket", "shafts", "acrylic", "decal", "foil", "box", "collars"];
   document.getElementById("xray").addEventListener("change", function (e) {
-    XRAY_PARTS.forEach(function (id) {
-      (partMeshes[id] || []).forEach(function (mesh) {
-        forEachMaterial(mesh, function (m) {
-          const base = m.userData.base;
-          if (e.target.checked) {
-            m.transparent = true; m.depthWrite = false; m.opacity = Math.min(base.opacity, XRAY_OPACITY);
-          } else {
-            m.transparent = base.transparent; m.depthWrite = base.depthWrite; m.opacity = base.opacity;
-          }
-          m.needsUpdate = true;
-        });
+    const fading = new Set();
+    XRAY_PARTS.forEach(function (id) { (partMeshes[id] || []).forEach(function (mesh) { fading.add(mesh); }); });
+    pickable.forEach(function (mesh) { if (mesh.userData.xray) fading.add(mesh); });
+    fading.forEach(function (mesh) {
+      forEachMaterial(mesh, function (m) {
+        const base = m.userData.base;
+        if (e.target.checked) {
+          m.transparent = true; m.depthWrite = false; m.opacity = Math.min(base.opacity, XRAY_OPACITY);
+        } else {
+          m.transparent = base.transparent; m.depthWrite = base.depthWrite; m.opacity = base.opacity;
+        }
+        m.needsUpdate = true;
       });
     });
   });

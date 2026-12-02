@@ -23,6 +23,8 @@ Start-Process -FilePath $edge -Wait -ArgumentList "--headless=new","--use-angle=
   electronics box with x-ray, and a close-up of whatever part does the main job.
 - Location page (campus map): `index.html?doc=location&campus=angle|top|street|pin`. Check the pin
   sits on the right spot. Add `&seethrough=0` to see JUMP's measured roof solid.
+- A model made from a CAD file (step-model-data.js) can be several MB: use
+  `--virtual-time-budget=20000`, and check it stands upright and isn't mirrored.
 - Screenshots can't test hover with a real mouse; say so in the report.
 
 ## Arduino projects

@@ -13,7 +13,8 @@ PLAY Button:
 4. A numbered **wiring diagram**. The same numbers appear on every part in every file.
 5. An exact **breadboard layout** with a click-through, step-by-step build page.
 6. An interactive **3D assembly viewer** (hover any part for its name and part number, pull it apart,
-   see through it), plus an `index.html` that opens it.
+   see through it), plus an `index.html` that opens it. If the project has a CAD file (.step), the
+   viewer can show the real design, down to every screw, with a name for each piece.
 7. A **Location** button in the viewer: a 3D map of the JUMP campus block with a pin showing where the
    exhibit is.
 

@@ -1,6 +1,6 @@
 ---
 name: model-from-mesh
-description: Rebuild a lumpy 3D mesh (a photo scan, a phone LiDAR scan from Polycam or Scaniverse, a downloaded STL/PLY) as a clean CAD-style part made of simple shapes, with truly flat faces, rounded edges (fillets), cylinders, knobs and round holes, saved as an editable part file where every size is a named number tagged SCAN, CALIPER, DRAWING or GUESS. Includes the Part Explorer page, where people click a shape in 3D and type caliper readings, then save. Use it whenever the user wants a scan or mesh turned into clean geometry, "primitives", boxes and cylinders, flat faces and fillets, wants to fix a scanned model's sizes to caliper measurements, wants the Part Explorer, or wants to edit a part's dimensions by clicking it.
+description: Rebuild a lumpy 3D mesh (a photo scan, a phone LiDAR scan from Polycam or Scaniverse, a downloaded STL/PLY) as a clean CAD-style part made of simple shapes, with truly flat faces, rounded edges (fillets), cylinders, knobs and round holes, saved as an editable part file where every size is a named number tagged with where it came from (SCAN, CALIPER, DRAWING, SCALED, PHOTO, GUESS). Part files can also be written by hand from a datasheet model's numbers. Includes the Part Explorer page, where people click a shape in 3D and type caliper readings, then save. Use it whenever the user wants a scan or mesh turned into clean geometry, "primitives", boxes and cylinders, flat faces and fillets, wants to fix a scanned model's sizes to caliper measurements, wants the Part Explorer, or wants to edit a part's dimensions by clicking it.
 ---
 
 # A clean model from a mesh, and the Part Explorer
@@ -33,8 +33,11 @@ on Z = 0, centred on X = Y = 0 (like the part models). One shape per line:
   sunk 1 mm into what it stands on when built, so they join.
 - `sticks_out` on a box (`"-y"`) says it was found sticking out of the part: turning it into a cylinder
   in the Explorer points it that way, starting at the face.
-- **Tags** say where each number came from: `SCAN` (about 1 mm), `CALIPER`, `DRAWING` (maker's drawing),
-  `GUESS`. Change the tag whenever you change a number.
+- **Tags** say where each number came from: `SCAN` (the photo scan, about 1 mm), `CALIPER` (measured on
+  the real part), `DRAWING` (written on the maker's drawing), `SCALED` (measured off the drawing's
+  picture, about 0.3 mm), `PHOTO` (measured on a product photo), `GUESS`. The last four are the
+  part-model-from-datasheet tags. Change the tag whenever you change a number. The Explorer shows any
+  other tag as it is.
 - `to_blender` records how the file's millimetres line up with the scan (for the comparison and the
   Explorer's faint scan).
 
@@ -60,11 +63,39 @@ on Z = 0, centred on X = Y = 0 (like the part models). One shape per line:
 5. **Hand it over:** the STL, the part file and both pictures; say which sizes came from where and what
    is still a guess. The STL is an ordinary part model for jump-attractor-docs' viewer (`part-layout.js`).
 
+## Part files without a scan (from a datasheet model)
+
+A part modelled from its datasheet (part-model-from-datasheet: a `make_<part>.py` Blender script) can
+have a part file too, so its sizes can be checked and changed in the Part Explorer like a scanned part.
+Write it **by hand** (a short `models/make_part_files.py` that writes the JSON) from the numbers in the
+`make_<part>.py` settings block, keeping each number's tag (`DRAWING`, `SCALED`, `PHOTO`, `GUESS`). Leave
+out `scan` and `to_blender`: there's nothing to compare with, and the Explorer hides its scan option.
+Keep the part file's axes the same as the STL's (say them in `"axes"`), and give every shape a plain
+name ("case", "M4 threaded hole"). The PLAY Button project did this for an electromagnet, a DC-DC
+converter and a TO-220 MOSFET (its `models/make_part_files.py`; JUMP shared drive, `MAKE REQUESTS\PLAY
+Button`). Once written, **the part file is where those sizes live**: running the writer again throws
+away caliper readings saved from the Explorer, so say so at the top of it.
+
+What the format can't hold yet, so those parts stay datasheet models (their `make_<part>.py` and STL):
+
+- **hollow boxes**: an enclosure with walls and a lid (a box is always solid);
+- **lathe-turned shapes**: anything with a curved outline spun round, like an in-line fuse holder
+  (only straight cylinders and steps).
+
+Modelling tips that came out of it:
+
+- **Screw-terminal blocks:** model the body, then a thin barrier box between each pair of terminals,
+  and a short cylinder for each screw head in the gap. One solid box for the whole block buries the
+  screw heads, and then nobody can see or check where the wires go.
+- Put the shapes in the order someone would look for them: main body first, then what's attached to
+  it, holes last.
+
 ## The Part Explorer
 
 `assets/part-explorer.html` and `part-explorer.js` (copy into the project's `assembly/`, beside the 3D
 viewer, and fill in `{{PROJECT_NAME}}` and the credit; the viewer's nav has a commented `Part Explorer`
-link to turn on). It shows each part's shapes in 3D with the scan faintly behind. People can:
+link to turn on). It shows each part's shapes in 3D with the scan faintly behind (no scan option for parts written
+from a datasheet). People can:
 
 - click a shape (or pick it from the list) and type its sizes, in inches or millimetres; the model
   changes as they type, and the size is tagged CALIPER (they can choose DRAWING or GUESS);

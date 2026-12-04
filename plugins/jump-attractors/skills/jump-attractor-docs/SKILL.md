@@ -327,9 +327,13 @@ the right place on the map.
 
 ## The Part Explorer (parts made of simple shapes)
 
-When parts have **part files** (`models/<name>-primitives.json`, from the **model-from-mesh** skill: a
-scan or any mesh rebuilt from boxes, cylinders and holes), the project page gets a **Part Explorer**:
-each part in 3D, with its scan faintly behind it; click a shape, type caliper readings, Save. Copy
+When parts have **part files** (`models/<name>-primitives.json`, from the **model-from-mesh** skill:
+boxes, cylinders and holes with named, tagged sizes), the project page gets a **Part Explorer**: each part
+in 3D (with its scan faintly behind, if it has one); click a shape, type caliper readings, Save. Part
+files come from a scan rebuilt by `fit_primitives.py`, or are **written by hand from a datasheet model's
+numbers** for parts with no scan (see model-from-mesh, "Part files without a scan"; the PLAY Button did
+this for its electromagnet, DC-DC converter and MOSFET). Hollow enclosures and lathe-turned parts (a fuse
+holder) can't be part files yet: they stay ordinary datasheet models. Copy
 `part-explorer.html` and `part-explorer.js` from that skill's `assets/` into `assembly/`, run its
 `update_parts.py models` (it builds each part's STL and makes `assembly/part-primitives-data.js`), and
 uncomment the `Part Explorer` link in `assembly/index.html`'s nav. The built STLs are ordinary part

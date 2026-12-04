@@ -19,6 +19,7 @@
       --green: #1f8a4c; --light-green: #7ed957; --accent: #ffb300; --red: #c62828;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }   /* hidden wins over the display styles below */
     html, body { margin: 0; height: 100%; }
     body { display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
            font: 15px/1.45 "Segoe UI", Arial, sans-serif; }
@@ -53,8 +54,9 @@
     .row input[type=number] { width: 84px; }
     .row input[type=text] { flex: 1; }
     .row .unit { color: var(--muted); font-size: 12px; }
-    select.tag { font-size: 12px; padding: 2px 4px; color: var(--muted); }
+    select.tag { font-size: 12px; padding: 2px 4px; color: var(--muted); flex: none; width: 92px; }
     select.tag.CALIPER, select.tag.DRAWING { color: var(--green); font-weight: 600; border-color: var(--green); }
+    select.tag.SCALED, select.tag.PHOTO { color: #1e63d6; border-color: #1e63d6; }
     select.tag.GUESS { color: #b26a00; border-color: #b26a00; }
     .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
     button.btn { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 16px; cursor: pointer;

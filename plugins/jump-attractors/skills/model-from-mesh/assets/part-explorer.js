@@ -30,7 +30,9 @@
 
   // ----- Settings ------------------------------------------------------------------
   const COLOURS = { box: "#c9ced6", cylinder: "#9fb3c8", hole: "#d84a3a", selected: "#ffb300", scan: "#7a8a80" };
-  const TAGS = ["SCAN", "CALIPER", "DRAWING", "GUESS"];
+  // Where a number comes from. SCAN, CALIPER and GUESS for scanned parts; DRAWING, SCALED and PHOTO are the
+  // part-model-from-datasheet tags (written on the drawing; measured off it; measured on a product photo).
+  const TAGS = ["SCAN", "CALIPER", "DRAWING", "SCALED", "PHOTO", "GUESS"];
   const NEW_CYLINDER = { diameter: 6.35, length: 19.05 };   // mm: a 1/4 in x 3/4 in pin, when you add one
 
   const params = new URLSearchParams(location.search);
@@ -294,7 +296,8 @@
     const now = index === undefined ? tags[key] : tags[key][index];
     sel.className = "tag " + now;
     sel.title = "Where this number comes from";
-    TAGS.forEach(function (t) {
+    // A tag this page doesn't know is shown as itself, not swapped for another one.
+    (TAGS.indexOf(now) >= 0 || !now ? TAGS : TAGS.concat([now])).forEach(function (t) {
       const o = document.createElement("option");
       o.value = o.textContent = t;
       o.selected = t === now;
@@ -393,9 +396,10 @@
 
     const note = document.createElement("p");
     note.className = "note";
-    note.innerHTML = "Tags say where each number comes from: SCAN (the photo scan, about 1 mm), CALIPER, DRAWING " +
-      "(the maker's drawing) or GUESS. Typing a number tags it CALIPER. Rounded edges aren't drawn here; " +
-      "the STL has them.";
+    note.innerHTML = "Tags say where each number comes from: SCAN (the photo scan, about 1 mm), CALIPER (measured " +
+      "on the real part), DRAWING (written on the maker's drawing), SCALED (measured off the drawing's picture, about " +
+      "0.3 mm), PHOTO (measured on a product photo) or GUESS. Typing a number tags it CALIPER. Rounded edges aren't " +
+      "drawn here; the STL has them.";
     ed.appendChild(note);
   }
 
@@ -619,6 +623,8 @@
     undo = [];
     dirty = false;
     statusText = "";
+    // Parts written from a datasheet have no scan: don't offer to show one.
+    document.getElementById("showScan").parentElement.hidden = !PART_PRIMITIVES.parts[name].scan;
     drawShapes();
     drawScan();
     drawLists();

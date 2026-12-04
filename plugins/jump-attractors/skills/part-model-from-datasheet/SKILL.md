@@ -170,6 +170,12 @@ and check the printed size against the drawing's overall sizes.
   `make_<part>.py`, STLs and views picture; the main session does the docs.
 - Workbench renders a grey background unless `scene.view_settings.view_transform = "Standard"`
   (`render_views` does this); per-piece colours help blades, outlets and terminals show up.
+- **Screw-terminal blocks:** model the body plus a thin barrier between each pair of terminals and a
+  screw head in each gap, not one solid box: a solid box buries the screw heads, so nobody can see where
+  the wires land (PLAY Button's DC-DC converter).
+- **Part files for the Part Explorer:** a finished datasheet model can also get a hand-written
+  model-from-mesh part file (same numbers, same tags), so people can check and change its sizes in the
+  Part Explorer. Not for hollow enclosures or lathe-turned parts (see model-from-mesh).
 - **Every placed part counts in the fit check**, not just the ones in the box: in Forced Perspective it
   caught power relay A's plug-in cord hitting relay B on the table beside the box.
 - **Pack only what the viewer places.** A 40,000-triangle scan sitting in `models/` doubled

@@ -1,24 +1,32 @@
 #!/bin/bash
-# install-mac.command: copies the JUMP skill into your Claude Code skills folder
-# (~/.claude/skills), so every new Claude session can use it.
-# Run it again after downloading a newer version to update the skill.
+# install-mac.command: copies every JUMP skill into your Claude Code skills folder
+# (~/.claude/skills), so every new Claude session can use them.
+# Run it again after downloading a newer version to update the skills.
+# It replaces older copies of the same skills; your other skills are left alone.
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SOURCE="$HERE/plugins/jump-attractors/skills/jump-attractor-docs"
-TARGET="$HOME/.claude/skills/jump-attractor-docs"
+SKILLS="$HERE/plugins/jump-attractors/skills"
+TARGET="$HOME/.claude/skills"
 
-if [ ! -f "$SOURCE/SKILL.md" ]; then
-  echo "Can't find the skill next to this file. Unzip the download first, then run this again."
+if [ ! -f "$SKILLS/jump-attractor-docs/SKILL.md" ]; then
+  echo "Can't find the skills next to this file. Unzip the download first, then run this again."
   read -p "Press Return to close."
   exit 1
 fi
 
-mkdir -p "$HOME/.claude/skills"
-rm -rf "$TARGET"
-cp -R "$SOURCE" "$TARGET"
+mkdir -p "$TARGET"
+echo "Installing the JUMP skills into $TARGET"
+for skill in "$SKILLS"/*/; do
+  name="$(basename "$skill")"
+  if [ -f "$skill/SKILL.md" ]; then
+    rm -rf "$TARGET/$name"
+    cp -R "$skill" "$TARGET/$name"
+    echo "  $name"
+  fi
+done
 
 echo
-echo "Done! The JUMP Attractor docs skill is installed in:"
-echo "  $TARGET"
-echo "Start a new Claude Code session and ask it to \"make the PLAY Button style docs\"."
+echo "Done! Start a new Claude Code session and try:"
+echo "  \"make the PLAY Button style docs\"       (jump-attractor-docs)"
+echo "  \"make a 3D model of this part number\"   (part-model-from-datasheet)"
 read -p "Press Return to close."

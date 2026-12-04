@@ -332,6 +332,17 @@ const Models = (function () {
     }
   }
 
+  // ----- Real part models (optional) -------------------------------------------
+  // When the parts have real 3D models (part-model-from-datasheet skill), list where each
+  // goes in part-layout.js and uncomment its two <script> lines in index.html: part-models.js
+  // then adds them in build() below. Remove a part's simple-shape version from the build
+  // functions above once its real model is in. Looks are optional, by part id:
+  //   color / metalness / roughness, opacity under 0.6 for see-through (boxes, lids), and
+  //   paint: function (x, y, z) in the STL's millimetres -> colour, to colour one model in pieces.
+  const PART_LOOKS = {
+    example: { color: "#b9bec4", metalness: 0.5, roughness: 0.4 },
+  };
+
   // ----- Put it all together ---------------------------------------------------
 
   function build(scene) {
@@ -344,6 +355,7 @@ const Models = (function () {
     buildFrame(groups.frame);
     buildBox(groups.box);
     buildBoxContents(groups.boxContents);
+    if (typeof PartModels !== "undefined") PartModels.placeAll(groups, PART_LOOKS);   // real part models, if any
     buildWires(scene);
     setExplode(0);
   }

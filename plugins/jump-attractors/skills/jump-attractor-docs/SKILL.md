@@ -31,6 +31,9 @@ the same rules, follow theirs where they differ.
 │   ├── parts-data.js       names, BOM numbers, DigiKey numbers, "what it does", "where it is"
 │   ├── models.js           every part built from simple shapes, in inches (or from a CAD file: see below)
 │   ├── step-converter.html, step-converter.js, step-model-data.js   only when there's a CAD file
+│   ├── part-models.js      places real part models in the scene (copy as-is; does nothing without the next two)
+│   ├── part-layout.js      where each real part model goes; the fit check reads it too
+│   ├── part-models-data.js the real part models, packed by models/pack_for_viewer.py; never edit by hand
 │   ├── viewer.js           mouse controls, hover, parts list, explode, x-ray (copy as-is)
 │   ├── docs.js             header buttons show the diagram, BOM, README and code in the main area (copy as-is)
 │   ├── update_docs.py      packs README.md, BOM.md and the code into docs-data.js (set CODE_FOLDER)
@@ -40,6 +43,8 @@ the same rules, follow theirs where they differ.
 │   ├── campus-data.js      the campus block from OpenStreetMap (copy as-is; made by make_campus_data.py)
 │   ├── make_campus_data.py refreshes campus-data.js (only needed to fix or update the map)
 │   └── campus_lidar.py     measures heights, roofs and trees from the USGS lidar scan (used by make_campus_data.py --lidar)
+├── models/                 only when parts have real models (part-model-from-datasheet skill):
+│                           make_<part>.py, <part>-mm.stl, <part>-views.png, pack_for_viewer.py, check_fit.py
 ├── images/
 │   ├── wiring-diagram.svg  hand-written SVG with numbered badges matching the BOM
 │   ├── breadboard-layout.svg       exact hole-by-hole layout + build order (generated, never hand-edit)
@@ -93,7 +98,9 @@ update every affected file, not just the one being discussed).
 5. **Breadboard layout + step-by-step build.** Required for every project with a breadboard. See
    "The breadboard trio" below.
 6. **3D viewer**, with its breadboard matching the layout hole for hole. See "Building the 3D viewer" below
-   (and "Building the 3D viewer from a CAD file" when there's a STEP file).
+   (and "Building the 3D viewer from a CAD file" when there's a STEP file). If the bought parts have
+   real models (or a mount will be designed around them), use them and run the fit check: see
+   "Using real part models in the viewer".
    Ask where the exhibit is (building, floor, which wall or room) and set its pin: see "The Location page".
 7. **Top-level index.html, README, AGENTS.md, LICENSE, .gitignore.** Use the templates in `assets/`.
 8. **Verify, then report** what was checked and what wasn't (e.g. "hover not tried with a real mouse").
@@ -177,6 +184,32 @@ Conventions that make the viewer work well:
   works by double-clicking with no server or build step. It needs internet once.
 - Parts bought somewhere other than DigiKey get `store: "Amazon"` (or "McMaster"…) in `parts-data.js`;
   the tooltip and details panel then show that store's name next to the part number.
+
+## Using real part models in the viewer
+
+**When:** the bought parts have real 3D models, made with the **part-model-from-datasheet** skill
+(an STL per part in the project's `models/` folder). Then the viewer shows each part's true shape,
+and a fit check proves nothing collides before anyone prints a mount or drills a box.
+
+1. **Pack the models:** copy `pack_for_viewer.py` and `check_fit.py` from that skill's `scripts/` into
+   `models/`, then `python models/pack_for_viewer.py`. Every `<name>-mm.stl` becomes a model called
+   `<name>` in `assembly/part-models-data.js`.
+2. **Place them** in `assembly/part-layout.js` (from `assets/assembly/`): for each placed part a label,
+   the model name, the part id from `parts-data.js`, a `turn` (which STL axis becomes the viewer's x,
+   y-up and z-toward-visitor, e.g. `"X,Z,-Y"`), where its 0,0,0 goes in inches, and its explode group.
+   Pairs that touch on purpose go in `meantToTouch`; parts through a hole (jacks in a box wall) in
+   `mountedThrough`.
+3. **Load them:** uncomment the two `<script>` lines for `part-models-data.js` and `part-layout.js` in
+   `assembly/index.html`. `part-models.js` (copy as-is) adds them in `models.js`'s `build()`. Give
+   colours in `PART_LOOKS` in `models.js` (an `opacity` under 0.6 makes a box see-through; `paint`
+   colours one model in pieces). Delete each part's simple-shape version from the build functions.
+4. **Run the fit check:** `python models/check_fit.py`. It reads the same `part-layout.js`, so it
+   checks exactly what the viewer shows, and lists every pair closer than 5 mm and anything touching.
+   Fix what touches, rerun until it says "Nothing touches", and tell the user the tightest gap.
+5. **Verify:** screenshot `?view=box&xray=1` and a pulled-apart view, as usual.
+
+This works alongside shape-built `models.js`. A CAD (.step) assembly, below, already contains real
+parts, so it doesn't need this.
 
 ## Building the 3D viewer from a CAD file
 

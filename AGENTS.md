@@ -25,14 +25,18 @@ wording stay plain.
 |---|---|
 | `.claude-plugin/marketplace.json` | Marketplace "jump"; lists the plugins |
 | `plugins/jump-attractors/.claude-plugin/plugin.json` | Plugin manifest |
-| `plugins/jump-attractors/skills/jump-attractor-docs/SKILL.md` | The skill instructions |
+| `plugins/jump-attractors/skills/jump-attractor-docs/SKILL.md` | The docs skill's instructions |
 | `.../jump-attractor-docs/references/` | house-rules.md, bom.md, wiring-diagram.md, verification.md |
 | `.../jump-attractor-docs/assets/` | Templates: assembly viewer, top-level index.html, breadboard generator, logo, download button, gitignore, LICENSE |
 | `.../assets/assembly/campus.js`, `campus-data.js`, `make_campus_data.py` | Location page: 3D campus map (9th–11th St, Myrtle–Front St) built from OpenStreetMap, with the exhibit's pin set in `parts-data.js` |
 | `.../assets/assembly/step-converter.html`, `step-converter.js`, `models-from-cad.js` | 3D viewer from a CAD file: the converter turns a .step into `step-model-data.js` in the browser (occt-import-js 0.0.23); `models-from-cad.js` is the models.js template that maps CAD groups to BOM parts |
 | `.../assets/assembly/campus_lidar.py` | Measures real building heights, roof shapes and trees from the USGS 3DEP lidar scan (flown 2023-10-24) for `make_campus_data.py --lidar` |
-| `install-windows.bat`, `install-mac.command` | Copy the skill to `~/.claude/skills/` |
-| `make_skill_zip.py` → `downloads/jump-attractor-docs.zip` | Zip for claude.ai upload |
+| `.../assets/assembly/part-models.js`, `part-layout.js` | Real part models in the viewer: `part-models.js` (copy as-is) places the STLs packed into `part-models-data.js`; `part-layout.js` says where each goes and is also read by the fit check |
+| `plugins/jump-attractors/skills/part-model-from-datasheet/SKILL.md` | The part model skill's instructions (datasheet drawing → Blender model → photo check → viewer and fit check) |
+| `.../part-model-from-datasheet/scripts/` | `blender_helpers.py` (shared shapes, colours, white check pictures), `get_datasheets.py` (list, ask once, download), `pdf_pages.py`, `ruler.py`, `compare_to_photo.py`, `pack_for_viewer.py`, `check_fit.py` |
+| `.../part-model-from-datasheet/examples/make_solenoid.py` | Worked example (SparkFun ROB-11015), built on `blender_helpers.py` |
+| `install-windows.bat`, `install-mac.command` | Copy every skill folder (any with a SKILL.md) to `~/.claude/skills/` |
+| `make_skill_zip.py` → `downloads/<skill>.zip` | One zip per skill for claude.ai upload |
 | `images/` | README download button and JUMP logo |
 
 ## How it works
@@ -55,6 +59,8 @@ top of `SKILL.md` decides when Claude reaches for the skill, so keep the trigger
   describes, end to end.
 - The Laser Cube project (JUMP shared drive, `MAKE REQUESTS\Laser Cube`): the first 3D viewer built
   from a CAD file (`assembly/step-converter.html`, `assembly/models.js`).
+- The Forced Perspective project (JUMP shared drive, `MAKE REQUESTS\Forced Prespective`, typo and all):
+  all 14 bought parts modelled with part-model-from-datasheet (`models/`), placed in its viewer, fit-checked.
 - README style: https://github.com/Jack-s-Urban-Meeting-Place/laser-frame-studio
 
 ## Ideas not done yet
@@ -68,6 +74,11 @@ top of `SKILL.md` decides when Claude reaches for the skill, so keep the trigger
 
 - Publish to the JUMP organization's plugin catalog in claude.ai, so staff can find it without GitHub.
 - More skills (exhibit maintenance logs, project write-ups) as new folders under `skills/`.
+- **Photogrammetry skill** (next): the photo-mat + COLMAP camera-scan workflow from Forced Perspective
+  (`photo-mat/` scripts), with the COLMAP location as a setting, the mats and `targets*.json` as assets,
+  install steps, and later a web page with a progress bar for each step. Hand-off notes: the
+  "Skills hand-off 2026-12-04.md" file in `MAKE REQUESTS` on the shared drive.
+- Part models: a STEP export alongside the STL (Blender can't write STEP; would need FreeCAD or CadQuery).
 
 ## History
 
@@ -77,3 +88,4 @@ top of `SKILL.md` decides when Claude reaches for the skill, so keep the trigger
 | 1.1.0 | 2026-12-01 | Location button in the viewer: a 3D map of the JUMP campus block (from OpenStreetMap, not Google, whose terms forbid copying) with a pin for the exhibit set by `EXHIBIT_LOCATION` in `parts-data.js`. Added `campus.js`, `campus-data.js`, `make_campus_data.py`; SKILL.md, verification notes and README updated. |
 | 1.2.0 | 2026-12-01 | Campus map uses real measurements from the free USGS 3DEP lidar scan (flown 2023-10-24): building heights (JUMP 112 ft, Simplot HQ 148 ft at their highest roofs, up from estimates of 75 and 115), stepped roof shapes, and 125 trees. Added `campus_lidar.py` and `make_campus_data.py --lidar`. Decided against Google: no copying their imagery (even screenshots for photogrammetry) and no embedded Google map, so JUMP keeps a 3D map it controls. |
 | 1.3.0 | 2026-12-02 | 3D viewer can be built from the project's CAD file (first done for the Laser Cube mount). Added `step-converter.html`/`.js` (STEP → `step-model-data.js`, keeping each solid's name, group, colour and assembly path) and the `models-from-cad.js` template (PART_RULES, NICE_NAMES, per-part looks, automatic see-through case, explode per part). Template `viewer.js` now shows the exact CAD piece under the pointer, a "You clicked" row, a `store` label for non-DigiKey parts, and fades shapes tagged `userData.xray`; harmless for shape-built models. New SKILL.md section "Building the 3D viewer from a CAD file". |
+| 1.4.0 | 2026-12-04 | New skill **part-model-from-datasheet** (from the Forced Perspective session, where it modelled 14 parts), with the owner's improvement list done: shared `blender_helpers.py` (the solenoid example rebuilt on it gives the identical STL), white check pictures with a colour per piece, `get_datasheets.py` (list name/source/size, ask once, download into gitignored `Datasheets/`), `pack_for_viewer.py` and `check_fit.py` (generalised; positions now come from one shared `part-layout.js`). jump-attractor-docs: `part-models.js` + `part-layout.js` templates, `PART_LOOKS` hook in `models.js`, new SKILL.md section "Using real part models in the viewer", `Datasheets/` in the gitignore template. Installers and `make_skill_zip.py` now handle every skill. |

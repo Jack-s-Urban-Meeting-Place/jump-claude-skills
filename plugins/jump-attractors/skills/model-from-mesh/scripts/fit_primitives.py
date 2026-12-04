@@ -1,39 +1,39 @@
 """
 fit_primitives.py
 -----------------------------------------------------------------------------
-Step 6 of the photo scan: rebuilds the scanned object out of simple shapes
-(boxes and cylinders) with truly flat faces, straight edges and rounded edges
-(fillets), the way a person would model it in CAD. The scan is lumpy; this
-model is clean, and every size in it is a number you can read and change.
+Rebuilds a scanned object (or any 3D mesh) out of simple shapes, the way a
+person would model it in CAD: boxes with truly flat faces and rounded edges
+(fillets), cylinders, and round holes. The scan is lumpy; this model is clean,
+and every size in it is a number you can read and change.
 
 How it works, in plain words:
   1. Squares it up: turns the scan so its main walls face along x and z.
   2. Finds flat faces: groups of triangles that face the same way at the same
      height. Each becomes an exactly flat wall at the measured position.
-  3. Finds cylinders: curved areas whose facing directions all point away from
-     one line (a lens, a knob, a post).
+  3. Finds cylinders (curved areas whose facing directions all point away from
+     one line: a lens, a knob, a post), measured slice by slice so a stepped
+     one (a lens's rings) becomes steps; and round holes (facing IN to a line).
   4. Fills the shape with boxes: it cuts space ONLY along the flat faces it
      found, keeps the pieces that are inside the scan, and merges them into as
      few boxes as it can. So every box face lies on a measured wall.
   5. Guesses fillets: on each outside edge it measures how far the scan's
      surface sits back from the sharp corner. A rounded edge of radius r sits
      back 0.414 r, so r = 2.414 x that gap.
-  6. Writes everything as a Blender script in the part-model-from-datasheet style
-     (every size tagged SCAN), plus a report and a JSON file. Run that script to
-     get the STL; edit it to fix sizes from a datasheet (tag DRAWING) or calipers.
+  6. Writes the PART FILE, <name>-primitives.json: every shape with a name and its
+     sizes in millimetres, each tagged SCAN. That file is what people edit, by hand
+     or in the Part Explorer page, and what build_part.py builds.
 
 Run it with:
     python fit_primitives.py scan/model/my-object.ply --name my-object
 Makes, in the same folder (or --output):
-    my-object-primitives.json       what it found (planes, cylinders, boxes, fillets)
-    make_my-object-primitives.py    the Blender script (needs blender_helpers.py beside it)
-    my-object-primitives-report.txt the same in plain words
+    my-object-primitives.json        the part file (the shapes, to edit)
+    my-object-primitives-report.txt  what it found, in plain words
 Then:
-    blender -b --python make_my-object-primitives.py     -> my-object-primitives-mm.stl + views
+    blender -b --python build_part.py -- my-object-primitives.json  -> my-object-primitives-mm.stl + views
     python compare_to_scan.py my-object.ply my-object-primitives-mm.stl   -> how close it is
 
-Units: the scan is in inches (y up); the Blender script and STL are in millimetres,
-Z up, the object's bottom on Z = 0 and centred on X = Y = 0 (like the part models).
+Units: the mesh is in inches with y up (the photo scan's axes); the part file and STL
+are in millimetres, Z up, the bottom on Z = 0 and centred on X = Y = 0 (like the part models).
 Needs: numpy, opencv-python.
 -----------------------------------------------------------------------------
 """
@@ -57,6 +57,8 @@ MIN_PLANE_AREA = 0.04      # square inches: smaller flat patches are ignored (sc
 MIN_FEATURE = 0.06         # walls closer together than this are treated as one; thinner boxes are dropped
 CYLINDER_TOLERANCE = 0.03  # a curved triangle is "on" a cylinder if it's this close to it
 MIN_CYLINDER_ARC = 150     # degrees of the circle the scan must show before it counts as a cylinder
+PROTRUSION_GAP = 0.04      # scan surface closer than this to a shape already found counts as covered
+ROUNDNESS = 0.22           # a lump is a cylinder if its sides' distance from the middle varies less than this x radius
 HOLE_SIZE = (0.08, 0.6)    # inches across: round holes this size are looked for (screw holes, cheese plates)
 STEP_SLICE = 0.08          # a cylinder's diameter is measured in slices this long, to find steps (a lens's rings)
 MIN_STEP = 0.04            # a change in radius bigger than this starts a new step
@@ -390,6 +392,7 @@ def reach_into_neighbours(cylinders, xyz, tri):
             probe[0, a], probe[0, b] = c["centre"]
             if inside_scan(probe, xyz, tri)[0]:
                 c[end] = round(c[end] + step * 0.04, 4)
+                c["attached"] = end           # the part file keeps this end fixed when the length changes
         out.append(c)
     return out
 
@@ -492,6 +495,88 @@ def join_touching_boxes(boxes):
     return boxes
 
 
+# ----- 5b. Things sticking out (knobs, pins, levers) ----------------------------------------
+
+def protrusions(xyz, tri, boxes, cylinders):
+    """Second look, at whatever sticks out past the boxes and cylinders found so far: a knob, a pin,
+    a lever. On a lumpy scan (black or small parts) the first cylinder search can miss these,
+    because the whole surface looks a bit curved. Each lump is measured on its own: which face it
+    grows out of, how far, and whether its cross-section is round (a cylinder) or not (a box)."""
+    cloud, _ = sample_surface(xyz, tri, 0.01)
+
+    def covered(points, grow):
+        hit = np.zeros(len(points), bool)
+        for b in boxes:
+            hit |= np.all([(points[:, k] > b[k][0] - grow) & (points[:, k] < b[k][1] + grow) for k in range(3)], 0)
+        for c in cylinders:
+            hit |= inside_cylinder(points, c, grow)
+        return hit
+
+    if not boxes:
+        return [], []
+    loose = cloud[~covered(cloud, PROTRUSION_GAP)]
+    # Group the loose points into lumps (touching 0.06 in cells).
+    cell = 0.06
+    keys = [tuple(k) for k in np.floor(loose / cell).astype(int)]
+    where = {}
+    for i, k in enumerate(keys):
+        where.setdefault(k, []).append(i)
+    lumps, seen = [], set()
+    for start in where:
+        if start in seen:
+            continue
+        stack, members = [start], []
+        seen.add(start)
+        while stack:
+            k = stack.pop()
+            members += where[k]
+            for d in np.ndindex(3, 3, 3):
+                nb = (k[0] + d[0] - 1, k[1] + d[1] - 1, k[2] + d[2] - 1)
+                if nb in where and nb not in seen:
+                    seen.add(nb)
+                    stack.append(nb)
+        lumps.append(loose[members])
+
+    body_lo = np.min([[b[k][0] for k in range(3)] for b in boxes], 0)
+    body_hi = np.max([[b[k][1] for k in range(3)] for b in boxes], 0)
+    new_cylinders, new_boxes = [], []
+    for pts in lumps:
+        lo, hi = np.percentile(pts, 2, 0), np.percentile(pts, 98, 0)
+        if len(pts) < 150 or (hi - lo).max() < 2 * MIN_FEATURE:
+            continue                                      # a crumb
+        # The face it grows out of: the side where it reaches furthest past the body.
+        reach = np.concatenate([body_lo - lo, hi - body_hi])
+        side = int(np.argmax(reach))
+        axis, direction = side % 3, (-1 if side < 3 else 1)
+        if reach[side] < MIN_FEATURE:
+            continue                                      # not sticking out: a bump on a face
+        base = body_lo[axis] if direction < 0 else body_hi[axis]
+        tip = lo[axis] if direction < 0 else hi[axis]
+        a, b = [k for k in range(3) if k != axis]
+        # Its sides (not the end cap): the middle 70% of its length.
+        along = (pts[:, axis] - base) * direction
+        length = (tip - base) * direction
+        side_pts = pts[(along > 0.15 * length) & (along < 0.85 * length)]
+        if len(side_pts) < 30:
+            side_pts = pts
+        centre = np.median(side_pts[:, [a, b]], 0)
+        dist = np.linalg.norm(side_pts[:, [a, b]] - centre, axis=1)
+        radius = float(np.median(dist))
+        round_enough = np.std(dist) < ROUNDNESS * radius
+        if round_enough:
+            c = {"axis": axis, "centre": [round(float(v), 4) for v in centre], "radius": round(radius, 4),
+                 "from": round(float(min(base, tip)), 4), "to": round(float(max(base, tip)), 4),
+                 "arc": 360, "area": 0.0, "attached": "from" if direction > 0 else "to", "found": "sticking out"}
+            # Reach 1 mm into the body, like the other attached cylinders.
+            c["from" if direction > 0 else "to"] = round(base - direction * 0.04, 4)
+            new_cylinders.append(c)
+        else:
+            box = [[float(lo[k]), float(hi[k])] for k in range(3)]
+            box[axis] = sorted([base - direction * 0.04, tip])
+            new_boxes.append({"box": box, "grows": (axis, direction)})
+    return new_cylinders, new_boxes
+
+
 # ----- 6. Fillets -----------------------------------------------------------------------
 
 EDGES = [(a, sa, b, sb) for a in range(3) for b in range(a + 1, 3) for sa in (-1, 1) for sb in (-1, 1)]
@@ -531,195 +616,81 @@ def fillets(box, cloud, finder_inside):
     return result
 
 
-# ----- Writing the Blender script --------------------------------------------------------
+# ----- Writing the part file -------------------------------------------------------------
 
-def to_blender_mm(x, y, z, centre_x, centre_z, bottom):
-    """Scan inches (y up) -> Blender millimetres (Z up), bottom on Z = 0, centred on X = Y = 0."""
-    return (x - centre_x) * MM, -(z - centre_z) * MM, (y - bottom) * MM
+AXIS_TO_BLENDER = {0: ("x", 1), 1: ("z", 1), 2: ("y", -1)}   # scan x, y (up), z -> Blender X, Z (up), -Y
 
 
-def rod_line(c, cx, cz, bottom, through=0.0):
-    """One CYLINDERS/HOLES line: diameter, from, to, axis, where (Blender millimetres).
-    through = extra length at each end (inches), so a hole cuts cleanly through its wall."""
-    axis = "XZY"[c["axis"]]                       # scan x, y, z -> Blender X, Z, Y
-    ends = sorted([c["from"] - through, c["to"] + through])
-    if c["axis"] == 0:
-        start, end = (ends[0] - cx) * MM, (ends[1] - cx) * MM
-        at = (-(c["centre"][1] - cz) * MM, (c["centre"][0] - bottom) * MM)      # (Y, Z)
-    elif c["axis"] == 1:
-        start, end = (ends[0] - bottom) * MM, (ends[1] - bottom) * MM
-        at = ((c["centre"][0] - cx) * MM, -(c["centre"][1] - cz) * MM)          # (X, Y)
-    else:
-        start, end = -(ends[1] - cz) * MM, -(ends[0] - cz) * MM
-        at = ((c["centre"][0] - cx) * MM, (c["centre"][1] - bottom) * MM)       # (X, Z)
-    return f"    ({c['radius'] * 2 * MM:7.1f}, {start:7.1f}, {end:7.1f}, {axis.lower()!r}, ({at[0]:.1f}, {at[1]:.1f})),"
-
-
-def write_script(path, name, boxes, cylinders, low, high, turn, holes=()):
+def part_file(name, mesh_path, boxes, cylinders, holes, low, high, turn, output="."):
+    """The part as simple shapes, in Blender millimetres (Z up, bottom on Z = 0, centred on X = Y = 0).
+    This is the file people edit (by hand, or in the Part Explorer) and build_part.py builds."""
     cx, cz, bottom = (low[0] + high[0]) / 2, (low[2] + high[2]) / 2, low[1]
-    lines = []
+
+    def point(x, y, z):
+        return [round((x - cx) * MM, 2), round(-(z - cz) * MM, 2), round((y - bottom) * MM, 2)]
+
+    def edge(key):
+        """A fillet edge name in scan axes ("+x+y") -> Blender's ("+X+Z")."""
+        out = []
+        for face in (key[:2], key[2:]):
+            axis, sign = AXIS_TO_BLENDER["xyz".index(face[1])]
+            s = face[0] if sign > 0 else ("-" if face[0] == "+" else "+")
+            out.append(s + axis.upper())
+        return "".join(sorted(out, key=lambda f: "XYZ".index(f[1])))
+
+    shapes = []
     for i, b in enumerate(boxes):
         (x0, x1), (y0, y1), (z0, z1) = b["box"]
-        X0, Y1, Z0 = to_blender_mm(x0, y0, z0, cx, cz, bottom)
-        X1, Y0, Z1 = to_blender_mm(x1, y1, z1, cx, cz, bottom)
-        # Edge names are in scan axes (x, y up, z); turn them into Blender's (X, Z up, -Y).
-        rename = {"x": "X", "y": "Z", "z": "Y"}
-        fil = {}
-        for key, r in b["fillets"].items():
-            parts = [key[:2], key[2:]]
-            new = []
-            for p in parts:
-                s, ax = p[0], p[1]
-                if ax == "z":
-                    s = "-" if s == "+" else "+"
-                new.append(s + rename[ax])
-            fil["".join(sorted(new, key=lambda t: "XYZ".index(t[1])))] = round(r * MM, 1)
-        lines.append(f"    ({X0:7.1f}, {X1:7.1f}, {Y0:7.1f}, {Y1:7.1f}, {Z0:7.1f}, {Z1:7.1f}, {fil!r}),")
-    cyl_lines = [rod_line(c, cx, cz, bottom) for c in cylinders]
-    hole_lines = [rod_line(h, cx, cz, bottom, through=0.1) for h in holes]
-    size = (high - low) * MM
-    text = f'''"""
-make_{name}-primitives.py
------------------------------------------------------------------------------
-The scanned {name.replace("-", " ")}, rebuilt from simple shapes: flat-faced boxes with
-rounded edges, and cylinders. MADE BY fit_primitives.py from the photo scan, then
-meant to be improved by hand: merge boxes, fix sizes from the datasheet or
-calipers, add holes and details.
-
-Run it with Blender (no window needed):
-  blender -b --python make_{name}-primitives.py
-Makes {name}-primitives-mm.stl (millimetres) and {name}-primitives-views.png.
-Uses blender_helpers.py (from the part-model-from-datasheet skill): keep a copy beside it.
-
-Axes (millimetres): Z up, the bottom on Z = 0, centred on X = Y = 0.
-The scan was turned {turn:.1f} degrees around the up axis to square it up.
-Overall size from the scan: {size[0]:.1f} x {size[2]:.1f} x {size[1]:.1f} mm (X, Y, Z).
-
-Where each number comes from (change the tag when you change a number):
-  SCAN      measured on the photo scan (about +-1 mm; flat faces are better than that)
-  DRAWING   written on the maker's drawing
-  CALIPER   measured on the real object
-  GUESS     not seen well by the scan (shiny, black or hidden): check it
------------------------------------------------------------------------------
-"""
-
-import os
-import sys
-
-import bmesh
-import bpy
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-from blender_helpers import *
-
-# ----- Settings (millimetres) ---------------------------------------------------
-# Boxes: X from, X to, Y from, Y to, Z from, Z to, fillets {{edge: radius}}.   All SCAN.
-# An edge is named by its two faces, e.g. "+X+Z" = the top edge on the +X side.
-BOXES = [
-{chr(10).join(lines)}
-]
-
-# Cylinders: diameter, from, to (along the axis), axis, where (the other two axes).   All SCAN.
-CYLINDERS = [
-{chr(10).join(cyl_lines)}
-]
-
-# Round holes, cut out last: diameter, from, to, axis, where.   All SCAN (check each one).
-HOLES = [
-{chr(10).join(hole_lines)}
-]
-
-COLOUR = "grey plastic"
+        lo, hi = point(x0, y0, z1), point(x1, y1, z0)
+        shape = {"id": f"box {i + 1}", "type": "box", "name": f"box {i + 1}",
+                 "centre": [round((a + c) / 2, 2) for a, c in zip(lo, hi)],
+                 "size": [round(c - a, 2) for a, c in zip(lo, hi)],
+                 "fillets": {edge(k): round(r * MM, 2) for k, r in sorted(b["fillets"].items())},
+                 "tags": {"size": ["SCAN"] * 3, "centre": "SCAN", "fillets": "SCAN"}}
+        if "grows" in b:          # it sticks out of the part: which way (turning it into a pin uses this)
+            axis, sign = AXIS_TO_BLENDER[b["grows"][0]]
+            shape["sticks_out"] = ("+" if sign * b["grows"][1] > 0 else "-") + axis
+            shape["name"] = f"sticking out {i + 1}"
+        shapes.append(shape)
+    for kind, items in (("cylinder", cylinders), ("hole", holes)):
+        for i, c in enumerate(items):
+            a, b_ = [k for k in range(3) if k != c["axis"]]
+            # The base is the end that touches the part (a knob's root); it stays put when the length changes.
+            from_end = c.get("attached") != "to"
+            along = c["from"] if from_end else c["to"]
+            if c.get("attached"):
+                along += 0.04 if from_end else -0.04     # undo the 1 mm push (build_part.py sinks the base itself)
+            spot = [0.0, 0.0, 0.0]
+            spot[c["axis"]], spot[a], spot[b_] = along, c["centre"][0], c["centre"][1]
+            axis, sign = AXIS_TO_BLENDER[c["axis"]]
+            length = abs(c["to"] - c["from"]) - (0.04 if c.get("attached") else 0)
+            shapes.append({"id": f"{kind} {i + 1}", "type": kind, "name": f"{kind} {i + 1}",
+                           "axis": axis, "direction": sign * (1 if from_end else -1),
+                           "base": point(*spot), "diameter": round(2 * c["radius"] * MM, 2),
+                           "length": round(length * MM, 2), "attached": bool(c.get("attached")) or kind == "hole",
+                           "tags": {"diameter": "SCAN", "length": "SCAN", "base": "SCAN"}})
+    return {
+        "part": name,
+        "units": "mm",
+        "axes": "Z up, the bottom on Z = 0, centred on X = Y = 0 (like the part models)",
+        "made_by": "fit_primitives.py from " + os.path.basename(mesh_path),
+        "scan": os.path.relpath(mesh_path, output).replace(os.sep, "/"),   # the scan, from this file's folder
+        "tags": "SCAN = measured on the scan (about 1 mm); CALIPER = measured on the real thing; "
+                "DRAWING = from the maker's drawing; GUESS = not seen well, check it",
+        # How these millimetres relate to the scan (compare_to_scan.py and the Part Explorer use this):
+        # turn the scan by turn_degrees around its up axis, then X = (x - centre_x) * 25.4,
+        # Y = -(z - centre_z) * 25.4, Z = (y - bottom) * 25.4.
+        "to_blender": {"turn_degrees": round(float(turn), 4), "centre_x": float(cx), "centre_z": float(cz),
+                       "bottom": float(bottom)},
+        "shapes": shapes,
+    }
 
 
-def fillet_box(ob, radii):
-    """Round the named edges of a box. Bevel weights let each edge have its own radius."""
-    if not radii:
-        return ob
-    biggest = max(radii.values())
-    lo = [min(v.co[i] for v in ob.data.vertices) for i in range(3)]
-    hi = [max(v.co[i] for v in ob.data.vertices) for i in range(3)]
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    weight = bm.edges.layers.float.get("bevel_weight_edge") or bm.edges.layers.float.new("bevel_weight_edge")
-    for e in bm.edges:
-        e[weight] = 0.0
-        for key, r in radii.items():
-            ok = True
-            for face in (key[:2], key[2:]):
-                axis, end = "XYZ".index(face[1]), (hi if face[0] == "+" else lo)
-                ok &= all(abs(v.co[axis] - end[axis]) < 1e-4 for v in e.verts)
-            if ok:
-                e[weight] = r / biggest
-    bm.to_mesh(ob.data)
-    bm.free()
-    m = ob.modifiers.new("fillets", "BEVEL")
-    m.width, m.segments, m.limit_method = biggest, 4, "WEIGHT"
-    bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.modifier_apply(modifier=m.name)
-    return ob
-
-
-def union_all(pieces):
-    """Join every piece in one go. Blender's MANIFOLD solver is made for this and stays clean
-    with many touching boxes; joining them one at a time with EXACT broke after ~100 pieces."""
-    model, rest = pieces[0], pieces[1:]
-    if rest:
-        group = bpy.data.collections.new("pieces")
-        bpy.context.scene.collection.children.link(group)
-        for p in rest:
-            for c in p.users_collection:
-                c.objects.unlink(p)
-            group.objects.link(p)
-        m = model.modifiers.new("union", "BOOLEAN")
-        m.operation, m.operand_type, m.collection = "UNION", "COLLECTION", group
-        try:
-            m.solver = "MANIFOLD"        # Blender 4.5 and newer
-        except TypeError:
-            m.solver = "EXACT"
-        bpy.context.view_layer.objects.active = model
-        bpy.ops.object.modifier_apply(modifier=m.name)
-        for p in rest:
-            bpy.data.objects.remove(p)
-        bpy.data.collections.remove(group)
-    return model
-
-
-def build():
-    pieces = []
-    for i, (x0, x1, y0, y1, z0, z1, radii) in enumerate(BOXES):
-        pieces.append(fillet_box(box(f"box {{i + 1}}", x0, x1, y0, y1, z0, z1), radii))
-    for i, (diameter, start, end, axis, at) in enumerate(CYLINDERS):
-        # 0.05 mm longer at each end, so steps of a stepped cylinder overlap rather than just touch.
-        pieces.append(rod(f"cylinder {{i + 1}}", diameter, start - 0.05, end + 0.05, axis=axis, at=at, vertices=64))
-    model = union_all(pieces)
-    for i, (diameter, start, end, axis, at) in enumerate(HOLES):
-        join(model, rod(f"hole {{i + 1}}", diameter, start, end, axis=axis, at=at, vertices=32), "DIFFERENCE")
-    paint(model, COLOUR)
-    model.name = "{name} (from scan)"
-    return model
-
-
-VIEWS = {{   # name: (looking FROM this direction, which way is up on screen)
-    "front": ((0, -1, 0), (0, 0, 1)),
-    "side": ((1, 0, 0), (0, 0, 1)),
-    "top": ((0, 0, 1), (0, 1, 0)),
-    "angle": ((0.8, -1.0, 0.7), (0, 0, 1)),
-}}
-
-
-def main():
-    start_empty_scene()
-    ob = build()
-    export_stl(ob, os.path.join(HERE, "{name}-primitives-mm.stl"))
-    print_size("{name} from primitives.", ob)
-    render_views(VIEWS, middle=(0, 0, {size[1] / 2:.1f}), ortho_scale={max(size) * 1.25:.0f}, distance={max(size) * 3:.0f},
-                 out_path=os.path.join(HERE, "{name}-primitives-views.png"))
-
-
-main()
-'''
+def write_part_file(path, data):
+    """JSON with one shape per line, so the file reads like a parts list."""
+    head = {k: v for k, v in data.items() if k != "shapes"}
+    text = json.dumps(head, indent=2)[:-2] + ',\n  "shapes": [\n'
+    text += ",\n".join("    " + json.dumps(s) for s in data["shapes"]) + "\n  ]\n}\n"
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
 
@@ -755,6 +726,14 @@ def fit_primitives(mesh_path, name, output):
     print(f"Boxes: {len(boxes)} (dropped {len(raw) - len(boxes)} crumbs thinner than {MIN_FEATURE} in "
           f"or smaller than {MIN_BOX_VOLUME} cubic in)")
 
+    extra_cylinders, extra_boxes = protrusions(xyz, tri, boxes, cylinders)
+    cylinders += extra_cylinders
+    grows = {}                                    # box number -> which way it sticks out (for the Part Explorer)
+    for extra in extra_boxes:
+        grows[len(boxes)] = extra["grows"]
+        boxes.append(extra["box"])
+    print(f"Sticking out: {len(extra_cylinders)} cylinder(s), {len(extra_boxes)} box(es)")
+
     cloud, _ = sample_surface(xyz, tri, 0.01)
 
     def union_inside(points):
@@ -767,7 +746,7 @@ def fit_primitives(mesh_path, name, output):
     results = [{"box": b, "fillets": fillets(b, cloud, union_inside)} for b in boxes]
 
     # The model's own outside (its flat faces), not the scan's noisy outermost points, sets
-    # where Z = 0 and the middle are in the Blender script.
+    # where Z = 0 and the middle are in the part file.
     ends = [np.array([[b[k][0] for k in range(3)], [b[k][1] for k in range(3)]]) for b in boxes]
     for c in cylinders:
         a, b_ = [k for k in range(3) if k != c["axis"]]
@@ -779,19 +758,11 @@ def fit_primitives(mesh_path, name, output):
     if ends:
         low, high = np.min([e[0] for e in ends], 0), np.max([e[1] for e in ends], 0)
 
-    data = {"source": os.path.basename(mesh_path), "units": "inches, scan axes after turning",
-            "turn_degrees": round(float(turn), 2), "low": low.round(4).tolist(), "high": high.round(4).tolist(),
-            "planes": planes, "cylinders": cylinders, "holes": holes, "boxes": results,
-            # How the Blender script's millimetres relate to the scan: turn the scan by turn_degrees
-            # around y (turn_y), then X = (x - centre_x) * 25.4, Y = -(z - centre_z) * 25.4,
-            # Z = (y - bottom) * 25.4. compare_to_scan.py uses this.
-            "to_blender": {"turn_degrees": round(float(turn), 4), "centre_x": float((low[0] + high[0]) / 2),
-                           "centre_z": float((low[2] + high[2]) / 2), "bottom": float(low[1])}}
+    for i, g in grows.items():
+        results[i]["grows"] = g
+    data = part_file(name, mesh_path, results, cylinders, holes, low, high, turn, output)
     base = os.path.join(output, name + "-primitives")
-    with open(base + ".json", "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=1)
-    script = os.path.join(output, f"make_{name}-primitives.py")
-    write_script(script, name, results, cylinders, low, high, turn, holes)
+    write_part_file(base + ".json", data)
     with open(base + "-report.txt", "w", encoding="utf-8") as f:
         f.write(f"Primitive model of {os.path.basename(mesh_path)}\n\n")
         f.write(f"Turned {turn:.1f} degrees to square it up. Size {', '.join(f'{v:.2f}' for v in high - low)} in.\n\n")
@@ -807,7 +778,8 @@ def fit_primitives(mesh_path, name, output):
             f.write(f"  along {'xyz'[h['axis']]}: diameter {2 * h['radius']:.3f} in ({2 * h['radius'] * MM:.1f} mm) "
                     f"at {h['centre'][0]:.2f}, {h['centre'][1]:.2f}, {h['arc']} degrees seen\n")
         f.write(f"\n{len(results)} boxes; {sum(len(r['fillets']) for r in results)} rounded edges.\n")
-    print(f"Saved {script}\n      {base}.json and -report.txt")
+    print(f"Saved {base}.json (the part, to edit) and -report.txt")
+    print(f"Next: blender -b --python build_part.py -- \"{base}.json\"")
     return data
 
 

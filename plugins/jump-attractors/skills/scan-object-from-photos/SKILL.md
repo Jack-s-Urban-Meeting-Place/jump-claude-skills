@@ -1,6 +1,6 @@
 ---
 name: scan-object-from-photos
-description: Make a real-size 3D model of an existing object from ordinary phone or camera photos (photogrammetry), using JUMP's printed photo mat, a lazy Susan, COLMAP and Blender, then rebuild it as a clean CAD-style model from flat-faced boxes, cylinders, holes and rounded edges, improved with the maker's datasheet or reference photos when they exist. Walks the user through a checklist (print the mat, take three rings of photos, install the software, check the photos, scan, low-poly model, datasheet check, primitive model). Use it whenever the user wants to 3D scan, photo-scan, digitise, measure from photos, or make a 3D model or STL of something they have in hand (a camera, a tool, an exhibit part, a fixture) to design a mount, clamp, case or replacement around, or says "photogrammetry", "COLMAP", "photo mat" or "scan this like the camera".
+description: Make a real-size 3D model of an existing object from ordinary phone or camera photos or video (photogrammetry), using JUMP's printed photo mat, a lazy Susan, COLMAP and Blender, then rebuild it as a clean CAD-style model from flat-faced boxes, cylinders, holes and rounded edges, improved with the maker's datasheet or reference photos when they exist. Walks the user through a checklist (print the mat, take three rings of photos, install the software, check the photos, scan, low-poly model, datasheet check, primitive model). Use it whenever the user wants to 3D scan, photo-scan, digitise, measure from photos, or make a 3D model or STL of something they have in hand (a camera, a tool, an exhibit part, a fixture) to design a mount, clamp, case or replacement around, or says "photogrammetry", "COLMAP", "photo mat" or "scan this like the camera".
 ---
 
 # Scan an object from photos
@@ -28,7 +28,7 @@ ticked**. Show the checklist at the start and tick it off as you go, like this:
 ```
 Scan checklist: <object>
 [x] 1. Photo mat printed and checked, lazy Susan ready
-[ ] 2. Photos taken and in scan/photos
+[ ] 2. Photos (or videos turned into photos) in scan/photos
 [ ] 3. Software installed (COLMAP, Python packages, Blender)
 [ ] 4. Photos checked, scanned, low-poly model made
 [ ] 5. Datasheet / reference photos found and used (or none exist)
@@ -94,12 +94,25 @@ Explain, in plain words:
 - **Soft, even light**: daylight from a window on a cloudy day, or two lamps bounced off walls. No
   harsh shadows, no flash. Hold the phone still or lean on something; blurry photos get thrown away.
 - **Same phone, same zoom (1x), no portrait mode.** JPEG photos: on an iPhone set Settings > Camera >
-  Formats > Most Compatible (HEIC photos can't be read). No video.
+  Formats > Most Compatible (HEIC photos can't be read). Or film it instead: see "Video instead of
+  photos" below.
 - **Shiny, black or see-through surfaces don't scan** (a screen, glossy black plastic, glass). That's
   normal: they're filled in later from measurements. A strip of masking tape on a shiny area helps.
 - **Bottom too?** If the bottom matters, do a second set with the object upside down (propped at an
   angle is fine, as long as it can't move) into `scan/photos-upside-down/`.
 - **Calipers:** ask for 3-5 caliper measurements of important sizes. They're the best check of the scan.
+
+**Video instead of photos** (quicker to take, and works well): put the phone on a stand, start
+recording, and turn the lazy Susan slowly once round, about 30 seconds a turn. Do it three times,
+with the phone low, in the middle and high: **three videos**, one per ring (and three more upside down
+for the bottom). Tips: **4K** at the 1x lens (1080p works but is softer); **lock focus and exposure**
+(iPhone: press and hold on the object until "AE/AF LOCK" shows) so they don't drift; soft, bright
+light; and **get close**: let the object fill a good part of the picture, with the mat around it. Mat
+targets don't have to show in every frame. Then make the photos:
+`python <skill>/scripts/frames_from_video.py "<folder of the videos>" scan/photos`
+It splits each video into stretches and keeps the sharpest frame of each (40 per video; `--per-video`
+changes that), skipping repeats. Put the upside-down videos through it into `scan/photos-upside-down/`.
+Keep the videos themselves out of GitHub (they're 250-350 MB each).
 
 - [ ] Photos are in `scan/photos/` (and `scan/photos-upside-down/` if needed)
 - [ ] A few caliper measurements written down
@@ -181,42 +194,19 @@ tagged `DRAWING`. If nothing exists (handmade, custom, old), say so and tick the
 
 - [ ] References found and sizes compared, or "none exist" recorded
 
-## Step 6: the clean model from simple shapes
+## Step 6: the clean model from simple shapes (the model-from-mesh skill)
 
-`fit_primitives.py` rebuilds the scan from boxes, cylinders and holes, the way a person would model it
-in CAD. It squares the scan up with the main walls; finds **flat faces** (each becomes an exactly flat
-wall), **cylinders** (measured slice by slice, so a lens's rings become steps) and **round holes**; fills
-the shape with as few boxes as it can, cutting space only at the flat faces it found; and measures each
-outside edge's **fillet** (a rounded edge of radius r sits back 0.414 r from the sharp corner).
+This step is its own skill now, **model-from-mesh** (installed with this one): read its SKILL.md and
+follow it. In short:
 
-1. `python <skill>/scripts/fit_primitives.py scan/model/<object>.ply`
-   Writes `make_<object>-primitives.py` (a Blender script in the part-model style, every size tagged
-   `SCAN`), `<object>-primitives.json` and `-report.txt`.
-2. Copy `blender_helpers.py` from `part-model-from-datasheet/scripts/` into `scan/model/`, then build it:
-   `blender -b --python scan/model/make_<object>-primitives.py`
-   → `<object>-primitives-mm.stl` (millimetres, Z up, bottom on Z = 0) and `-views.png`.
-3. **Check it:** `python <skill>/scripts/compare_to_scan.py scan/model/<object>.ply scan/model/<object>-primitives-mm.stl`
-   prints how much of the scan the model covers and how much of the model is made up (within 1 mm and
-   3 mm), and draws `<object>-primitives-vs-scan.png`: green within 1 mm, yellow to 3 mm, red beyond.
-   **Look at both pictures.**
-4. **Improve it by hand**, in the script's settings (that's the point of writing it as a script):
-   - Put in the **datasheet and caliper sizes** from Step 5 (tag `DRAWING` / `CALIPER`). Snap a scan
-     size to a drawing size when they're within about 1 mm.
-   - **Delete what isn't really part of it** (a strap, a cable, a stray bump) and **join boxes** that
-     should be one piece; make walls that should line up line up.
-   - **Add details** the scan couldn't see: holes and buttons from Step 4's marks or the drawing, the
-     shiny or black parts from calipers.
-   - Fillet guesses under about 1 mm, or on small boxes, are often noise: remove them.
-   - Rebuild, compare again, and repeat until the red areas are only things you left out on purpose.
-5. If the Blender MCP tools are connected, offer to open the clean model in Blender for the user to
-   look around it.
-6. **Hand it over:** the STL, the script, the views picture and the comparison picture; which sizes
-   came from where; what's still a guess and what to caliper. If the object goes in a JUMP Attractor's
-   3D viewer, it's a part model like any other: see jump-attractor-docs, "Using real part models".
-
-The settings at the top of `fit_primitives.py` (all inches) tune it: `MIN_PLANE_AREA` (smallest flat
-patch that counts as a wall), `MIN_FEATURE` (thinnest box; walls closer than this merge),
-`MIN_BOX_VOLUME`, `FILL_SHARE`, `HOLE_SIZE`, `SHARP_GAP`.
+1. `python <model-from-mesh>/scripts/fit_primitives.py scan/model/<object>.ply --name <object> --output models`
+   rebuilds the scan from flat-faced boxes, stepped cylinders, holes, things sticking out (knobs, pins)
+   and rounded edges, as the part file `models/<object>-primitives.json`, every size tagged `SCAN`.
+2. `python <model-from-mesh>/scripts/update_parts.py models` builds the STL and the views picture, and
+   packs the part for the **Part Explorer** page, where the user clicks a shape and types caliper
+   readings (or put Step 5's drawing sizes in, tagged `DRAWING`).
+3. `python <model-from-mesh>/scripts/compare_to_scan.py scan/model/<object>.ply models/<object>-primitives-mm.stl`
+   shows how close it is. Look at both pictures, improve, rebuild.
 
 - [ ] Clean model built, compared, improved; sizes and their sources reported
 
@@ -231,9 +221,20 @@ patch that counts as a wall), `MIN_FEATURE` (thinnest box; walls closer than thi
   improve by hand, not a finished model. The handle's small holes were too blurred in the 40,000-
   triangle scan to find; holes like those come from Step 5 or the marked photos.
 
+- **From video** (Laser Cube's camera quick release, 2026-12-04): three 4K videos of about 30 s, one per
+  ring, on the big mat. `frames_from_video.py` picked 114 frames in about a minute; COLMAP placed all
+  114 (0.76 px error, 20 minutes at medium quality) and found all 10 targets (0.05 in average error).
+  Step 6 gave the clamp body as one 32 x 18 x 36 mm block with rounded edges, and its "sticking out" pass
+  found the pin, knob and lever as rough boxes (the part was small in the frame and black). In the Part
+  Explorer the pin became a clean 0.25 x 0.75 in cylinder from the caliper numbers.
+
 ## Lessons (from the camera scan)
 
 - Shiny black surfaces and screens don't scan; fill them from caliper measurements (`--fill`).
+- A small part far away in the frame gets little detail. For parts under about 2 in, use the small
+  mat and get the phone close enough that the part fills a good share of the picture.
+- The big mat's taped seam can lift and scan as flat strips: `make_low_poly.py` drops loose pieces
+  lower than 0.25 in.
 - Anything that repeats (the same sticker on every side) can fold the model: that's why the mat's
   marks are random. Turn the whole mat between photos, not the object on the mat.
 - Three rings of photos (low, middle, high) in soft, even light. A second, upside-down set gives the bottom.
@@ -258,11 +259,11 @@ patch that counts as a wall), `MIN_FEATURE` (thinnest box; walls closer than thi
 | `assets/photo-guide-rings.png`, `photo-guide-examples.png` | Step 2's pictures: the three rings, and example photos |
 | `scripts/check_setup.py` | Step 3: is everything installed? |
 | `scripts/find_programs.py` | Finds COLMAP and Blender on any computer |
+| `scripts/frames_from_video.py` | Step 2: picks the sharpest frames out of videos, as photos |
 | `scripts/check_photos.py` | Step 4: checks the photos, makes a contact sheet |
 | `scripts/scan_photos.py`, `set_real_size.py` | Step 4: COLMAP scan, then real size from the mat's targets |
 | `scripts/merge_scans.py` | Step 4: joins an upright and an upside-down scan |
 | `scripts/locate_marks.py` | Step 4: where red/green circles drawn on a photo are on the model |
-| `scripts/make_low_poly.py`, `blender_simplify.py`, `mesh_tools.py` | Step 4: the light, tidy model and its files |
-| `scripts/fit_primitives.py` | Step 6: rebuilds the scan from boxes, cylinders, holes and fillets |
-| `scripts/compare_to_scan.py` | Step 6: how close the clean model is to the scan, with a picture |
+| `scripts/make_low_poly.py`, `blender_simplify.py` | Step 4: the light, tidy model and its files (uses model-from-mesh's `mesh_tools.py`) |
+| (model-from-mesh skill) | Step 6: the clean model from simple shapes, and the Part Explorer |
 | `scripts/make_photo_mat.py`, `make_photo_guide.py` | Remake the mats or the Step 2 pictures (rarely needed) |

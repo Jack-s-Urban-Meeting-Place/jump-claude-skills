@@ -1,0 +1,127 @@
+<!doctype html>
+<!--
+  part-explorer.html: the Part Explorer (template from the model-from-mesh skill).
+  Shows every modelled part (models/<name>-primitives.json) in 3D, built from simple
+  shapes. Click a shape and type real caliper readings: the model changes as you type.
+  Save writes the part file back; then run update_parts.py to rebuild the STL.
+  Files: part-primitives-data.js (made by update_parts.py), part-explorer.js (the page's
+  workings). Needs internet once to load the three.js 3D library.
+  Replace {{PROJECT_NAME}}, {{CLAUDE_CODE_VERSION}} and {{MODEL}}.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{PROJECT_NAME}} Part Explorer</title>
+  <style>
+    :root {
+      --bg: #f4f7f2; --panel: #ffffff; --ink: #1d2a20; --muted: #5d6b60; --line: #d5ddd2;
+      --green: #1f8a4c; --light-green: #7ed957; --accent: #ffb300; --red: #c62828;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+           font: 15px/1.45 "Segoe UI", Arial, sans-serif; }
+    header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--green); color: #fff; }
+    header h1 { font-size: 19px; margin: 0; }
+    header p { margin: 0; font-size: 13px; opacity: 0.9; }
+    header nav { margin-left: auto; display: flex; gap: 6px; }
+    header nav a { color: #fff; text-decoration: none; font-size: 13px; padding: 4px 10px;
+                   border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 14px; }
+    header nav a:hover { background: rgba(255, 255, 255, 0.18); }
+    .site-logo { flex: none; display: block; line-height: 0; margin-left: 8px; }
+    .site-logo img { height: 40px; width: auto; display: block; }
+    main { flex: 1; display: flex; min-height: 0; }
+    #parts { width: 220px; flex: none; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 12px; }
+    #parts h2, #editor h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 8px 0 6px; }
+    .list button { display: flex; width: 100%; align-items: center; gap: 8px; text-align: left; font: inherit; font-size: 14px;
+                   padding: 5px 8px; border: 0; border-radius: 6px; background: none; cursor: pointer; color: var(--ink); }
+    .list button:hover { background: #eef4ea; }
+    .list button.active { background: #fff3cf; font-weight: 600; }
+    .kind { flex: none; width: 18px; height: 18px; border-radius: 4px; background: #c9ced6; }
+    .kind.cylinder { border-radius: 50%; background: #9fb3c8; }
+    .kind.hole { border-radius: 50%; background: #fff; border: 3px solid var(--red); }
+    #view { flex: 1; position: relative; min-width: 0; touch-action: none; }
+    #view canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    #view .hint { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted);
+                  background: rgba(255, 255, 255, 0.85); padding: 4px 8px; border-radius: 6px; pointer-events: none; }
+    #editor { width: 340px; flex: none; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); padding: 12px 14px; }
+    .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+    .row label { width: 92px; flex: none; color: var(--muted); font-size: 13px; }
+    .row input[type=number], .row input[type=text], .row select { font: inherit; font-size: 14px; padding: 4px 6px;
+                   border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+    .row input[type=number] { width: 84px; }
+    .row input[type=text] { flex: 1; }
+    .row .unit { color: var(--muted); font-size: 12px; }
+    select.tag { font-size: 12px; padding: 2px 4px; color: var(--muted); }
+    select.tag.CALIPER, select.tag.DRAWING { color: var(--green); font-weight: 600; border-color: var(--green); }
+    select.tag.GUESS { color: #b26a00; border-color: #b26a00; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    button.btn { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 16px; cursor: pointer;
+                 border: 1px solid var(--green); background: #fff; color: var(--green); }
+    button.btn:hover { background: var(--green); color: #fff; }
+    button.btn.main { background: var(--green); color: #fff; font-weight: 600; }
+    button.btn.danger { border-color: var(--red); color: var(--red); }
+    button.btn:disabled { opacity: 0.4; cursor: default; }
+    .toggles label { display: flex; align-items: center; gap: 8px; margin: 4px 0; cursor: pointer; font-size: 14px; }
+    .toggles input { accent-color: var(--green); }
+    #status { margin-top: 10px; padding: 8px 10px; border-radius: 0 8px 8px 0; font-size: 13px; background: #fff8e1;
+              border-left: 4px solid var(--accent); }
+    #status.saved { background: #e8f5e9; border-left-color: var(--green); }
+    #status code { font-size: 12px; }
+    .note { font-size: 12px; color: var(--muted); }
+    details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin: 6px 0; }
+    #tooltip { position: fixed; z-index: 10; pointer-events: none; background: rgba(20, 30, 22, 0.92); color: #fff;
+               padding: 5px 9px; border-radius: 8px; font-size: 13px; }
+    footer { padding: 6px 16px; font-size: 12px; color: var(--muted); background: var(--panel); border-top: 1px solid var(--line); text-align: center; }
+    footer a { color: var(--green); }
+    .load-error { padding: 24px; color: #a33; }
+    @media (max-width: 900px) {
+      main { flex-direction: column; overflow-y: auto; }
+      #parts, #editor { width: 100%; border: 0; }
+      #view { flex: none; height: 55vh; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>{{PROJECT_NAME}}: Part Explorer</h1>
+      <p>Click a shape and type what your calipers say. Drag to spin, scroll to zoom.</p>
+    </div>
+    <nav><a href="index.html">3D model</a></nav>
+    <a class="site-logo" href="https://jumpboise.org/" target="_blank" rel="noopener" title="Jack's Urban Meeting Place (JUMP)">
+      <img src="../images/JUMP_Logo_Alt_White.png" alt="JUMP, Jack's Urban Meeting Place">
+    </a>
+  </header>
+
+  <main>
+    <section id="parts">
+      <h2>Parts</h2>
+      <div class="list" id="partList"></div>
+      <h2>Shapes</h2>
+      <div class="list" id="shapeList"></div>
+      <div class="toggles">
+        <h2>Show</h2>
+        <label><input type="checkbox" id="showScan" checked> The scan (faint)</label>
+        <label><input type="checkbox" id="seeThrough"> See-through shapes</label>
+        <label>Units
+          <select id="units"><option value="in">inches</option><option value="mm">millimetres</option></select></label>
+      </div>
+    </section>
+    <div id="view"><div class="hint">Click a shape to change it.</div></div>
+    <section id="editor"></section>
+  </main>
+
+  <div id="tooltip" hidden></div>
+  <footer>
+    Free and open source under the <a href="../LICENSE">MIT License</a>.
+    Built with Claude Code {{CLAUDE_CODE_VERSION}} (model: {{MODEL}})
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="part-primitives-data.js"></script>
+  <script src="part-explorer.js"></script>
+</body>
+</html>

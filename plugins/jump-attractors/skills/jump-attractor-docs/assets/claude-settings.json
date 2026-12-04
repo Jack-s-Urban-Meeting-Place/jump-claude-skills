@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "jump": {
+      "source": {
+        "source": "github",
+        "repo": "Jack-s-Urban-Meeting-Place/jump-claude-skills"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "jump-attractors@jump": true
+  }
+}

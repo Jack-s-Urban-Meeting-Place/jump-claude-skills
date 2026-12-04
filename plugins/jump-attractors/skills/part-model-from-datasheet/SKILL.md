@@ -170,6 +170,10 @@ and check the printed size against the drawing's overall sizes.
   `make_<part>.py`, STLs and views picture; the main session does the docs.
 - Workbench renders a grey background unless `scene.view_settings.view_transform = "Standard"`
   (`render_views` does this); per-piece colours help blades, outlets and terminals show up.
+- **Every placed part counts in the fit check**, not just the ones in the box: in Forced Perspective it
+  caught power relay A's plug-in cord hitting relay B on the table beside the box.
+- **Pack only what the viewer places.** A 40,000-triangle scan sitting in `models/` doubled
+  `part-models-data.js` to 1.9 MB; `pack_for_viewer.py` now packs only the models `part-layout.js` names.
 - **Check the fit with the real models.** In Forced Perspective the fit check found a 52 mm button
   switch going through the Arduino and both boards hitting the box's lid-screw posts. Box sizes alone
   would have missed both. Keep positions in `part-layout.js` only, so the viewer and the check agree.

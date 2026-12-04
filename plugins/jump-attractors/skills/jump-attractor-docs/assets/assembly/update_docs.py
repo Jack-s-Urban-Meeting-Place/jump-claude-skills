@@ -27,8 +27,12 @@ DOCUMENTS = [
 ]
 
 # Drawings the viewer makes interactive (tooltips, step-by-step): (key, file)
+# Each gets a step-by-step page with Back / Next buttons. Keep the one the build uses:
+#   breadboard  images/make_breadboard_diagram.py (a build on a breadboard)
+#   steps       images/make_wiring_steps.py (no breadboard: screw-terminal board, perfboard, panel parts)
 INTERACTIVE_SVGS = [
     ("breadboard", "images/breadboard-layout.svg"),
+    # ("steps", "images/wiring-steps.svg"),
 ]
 
 # The code folder, and which file to show first (the one people change most).

@@ -106,6 +106,9 @@ def main():
          "Get it from https://www.blender.org/lab/mcp-server/ (Blender: Edit > Preferences > Get Extensions),\n"
          "then start its server in Blender and connect it in Claude.")
 
+    fitter = os.path.join(SKILLS, "model-from-mesh", "scripts", "fit_primitives.py")
+    required.append(line(os.path.exists(fitter), "model-from-mesh skill", "(step 4 and step 6 use its scripts)",
+                         "Install the JUMP skills again (install-windows.bat / install-mac.command): it comes with them."))
     helpers = os.path.join(SKILLS, "part-model-from-datasheet", "scripts", "blender_helpers.py")
     required.append(line(os.path.exists(helpers), "part-model-from-datasheet skill", "(step 6 uses its blender_helpers.py)",
                          "Install the JUMP skills again (install-windows.bat / install-mac.command): it comes with them."))

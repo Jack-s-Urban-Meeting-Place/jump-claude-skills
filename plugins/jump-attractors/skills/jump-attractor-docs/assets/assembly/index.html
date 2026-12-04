@@ -227,6 +227,10 @@
       <a href="#model" data-doc="model">3D model</a>
       <a href="#diagram" data-doc="diagram">Wiring diagram</a>
       <a href="#breadboard" data-doc="breadboard">Breadboard</a>   <!-- remove if there is no breadboard -->
+      <!-- When parts have part files (model-from-mesh skill), add the Part Explorer:
+      <a href="part-explorer.html">Part Explorer</a> -->
+      <!-- No breadboard? Use this instead (images/make_wiring_steps.py):
+      <a href="#steps" data-doc="steps">Wiring steps</a> -->
       <a href="#bom" data-doc="bom">Parts list (BOM)</a>
       <a href="#readme" data-doc="readme">Build guide</a>
       <a href="#code" data-doc="code">Code</a>
@@ -285,6 +289,8 @@
        next two lines. part-models.js places them; without the two data files it does nothing. -->
   <!-- <script src="part-models-data.js"></script> -->
   <!-- <script src="part-layout.js"></script> -->
+  <!-- With a "Wiring steps" page, also uncomment this (the wires from images/make_wiring_steps.py): -->
+  <!-- <script src="wiring-data.js"></script> -->
   <script src="part-models.js"></script>
   <script src="models.js"></script>
   <script src="viewer.js"></script>

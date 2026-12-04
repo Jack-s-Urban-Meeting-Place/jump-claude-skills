@@ -36,6 +36,8 @@ your own `~/.claude/CLAUDE.md`. On Windows that's `C:\Users\<you>\.claude\CLAUDE
   and who it's for, ground rules, a file map, how it works, how to test it, known-good references, ideas
   not done yet, and a **History** section (version, date, what changed).
 - Add a one-line `CLAUDE.md` that points to `AGENTS.md`.
+- Add `.claude/settings.json` from the jump-attractor-docs skill's `assets/claude-settings.json`, so
+  everyone who opens the project in Claude Code gets all the JUMP skills (one plugin).
 - Keep `AGENTS.md` up to date as part of the work: add to History whenever something notable changes.
 
 ## 4. Publishing to GitHub

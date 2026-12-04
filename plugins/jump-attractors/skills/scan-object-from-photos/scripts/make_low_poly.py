@@ -40,11 +40,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from find_programs import need
 from merge_scans import read_points, xyz_of
+# mesh_tools.py lives in the model-from-mesh skill (installed beside this one).
+sys.path.insert(1, os.path.join(HERE, "..", "..", "model-from-mesh", "scripts"))
 from mesh_tools import keep_used, nearest_distance, read_mesh, sample_surface, write_mesh
 
 # ----- Settings ----------------------------------------------------------------
 BACKED_UP_IN = 0.08        # keep surface only where a scan point is this close (inches)
 ABOVE_MAT_IN = 0.06        # surface lower than this is the mat, not the object
+MIN_OBJECT_HEIGHT_IN = 0.25  # a loose piece lower than this is a lifted mat seam or tape, not the object
 SMOOTH_STRENGTH = 0.3      # gentle: 0.5 x 4 passes pushed 0.5% of the camera scan past tolerance
 SMOOTH_PASSES = 2
 FILL_COLOUR = (38, 38, 38)
@@ -81,7 +84,8 @@ def tidy(surface_file, points_file):
         parent[root(c)] = ra
     roots = np.array([root(a) for a in tri[:, 0]])
     names, sizes = np.unique(roots, return_counts=True)
-    big = names[sizes > 0.01 * len(tri)]
+    big = [n for n in names[sizes > 0.01 * len(tri)]
+           if xyz[tri[roots == n]].reshape(-1, 3)[:, 1].max() > MIN_OBJECT_HEIGHT_IN]   # stands up from the mat
     tri = tri[np.isin(roots, big)]
     print(f"  kept {len(tri)} triangles in {len(big)} piece(s)")
     return keep_used(xyz, rgb, tri)

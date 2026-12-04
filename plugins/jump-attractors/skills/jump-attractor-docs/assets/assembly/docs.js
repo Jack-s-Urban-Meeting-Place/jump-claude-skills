@@ -5,6 +5,11 @@
 // and the code. The header buttons switch between them; "3D model" goes back.
 // "Location" shows the 3D map of the JUMP campus instead (campus.js).
 //
+// Step-by-step pages (the breadboard layout, or "Wiring steps" for a build on a
+// screw-terminal board): any drawing update_docs.py packs into docs-data.js
+// (INTERACTIVE_SVGS) gets ◀ Back / Next ▶ buttons and hover names. The drawing's
+// own <svg data-title="..." data-step0="..."> sets the page title and step-0 text.
+//
 // The text comes from docs-data.js, which update_docs.py makes from the real
 // files (a page opened from disk isn't allowed to read them directly).
 // Markdown is turned into a web page by the "marked" library, and code gets
@@ -20,7 +25,8 @@
     breadboard: ["images/breadboard-layout.svg", "Breadboard layout",
       "Exactly which hole every part and wire goes into, with the build order. Click to open it full size."],
   };
-  const TITLES = { model: "3D model", diagram: "Wiring diagram", breadboard: "Breadboard layout", bom: "Parts list (BOM)", readme: "Build guide", code: "Code", location: "Location" };
+  const TITLES = { model: "3D model", diagram: "Wiring diagram", breadboard: "Breadboard layout", steps: "Wiring steps",
+                   bom: "Parts list (BOM)", readme: "Build guide", code: "Code", location: "Location" };
 
   const docView = document.getElementById("docView");
   const data = (typeof DOCS_DATA !== "undefined") ? DOCS_DATA : null;
@@ -63,6 +69,7 @@
     docView.querySelectorAll(".doc a[href]").forEach(function (a) {
       const href = a.getAttribute("href");
       const inPage = { "BOM.md": "bom", "README.md": "readme", "images/wiring-diagram.svg": "diagram", "images/breadboard-layout.svg": "breadboard",
+                       "images/wiring-steps.svg": "steps",
                        "index.html": "model", "assembly/index.html": "model" }[href];
       if (inPage) {
         a.setAttribute("href", "#" + inPage);
@@ -128,11 +135,16 @@
   let bbStep = null;            // null = everything shown; 0 = empty board; 1.. = up to that step
   let bbMax = 0;
 
-  function renderBreadboard() {
-    const svg = data.svgs.breadboard;
+  // The step-0 sentence, from the drawing's data-step0 (a breadboard drawing doesn't need one).
+  let bbStart = "start with an empty BB400 breadboard.";
+
+  function renderBreadboard(name) {
+    const svg = data.svgs[name];
+    const title = (svg.text.match(/data-title="([^"]*)"/) || [])[1] || TITLES[name] || "Build it step by step";
+    bbStart = (svg.text.match(/data-step0="([^"]*)"/) || [])[1] || "start with an empty BB400 breadboard.";
     return sourceBar(svg.file, "../" + svg.file) +
-      '<div class="doc doc-wide"><h1>Breadboard layout</h1>' +
-      '<p class="hint">Point at any part to see what it is. Use the arrows (or the ← → keys) to build the board one step at a time.</p>' +
+      '<div class="doc doc-wide"><h1>' + title + '</h1>' +
+      '<p class="hint">Point at any part to see what it is. Use the arrows (or the ← → keys) to build it one step at a time.</p>' +
       '<div class="bb-controls">' +
       '<button class="bb-btn" data-bb="prev" title="Back one step (← key)">◀ Back</button>' +
       '<div class="bb-status" id="bbStatus"></div>' +
@@ -146,6 +158,7 @@
     if (!root) return;
     // The drawing's own <title> labels would pop up a second, plainer tooltip; ours replaces them.
     root.querySelectorAll("title").forEach(function (t) { t.remove(); });
+    bbMax = 0;
     root.querySelectorAll(".bb-part").forEach(function (p) { bbMax = Math.max(bbMax, Number(p.dataset.step)); });
 
     const tooltip = document.getElementById("tooltip");
@@ -188,7 +201,7 @@
     if (bbStep === null) {
       status.innerHTML = "<b>All " + bbMax + " steps shown.</b> Press <b>Next ▶</b> to build it one step at a time.";
     } else if (bbStep === 0) {
-      status.innerHTML = "<b>Step 0 of " + bbMax + ":</b> start with an empty BB400 breadboard.";
+      status.innerHTML = "<b>Step 0 of " + bbMax + ":</b> " + bbStart;
     } else {
       const line = root.querySelector('.bb-step[data-step="' + bbStep + '"]');
       status.innerHTML = "<b>Step " + bbStep + " of " + bbMax + ":</b> " + (line ? line.dataset.text : "");
@@ -197,9 +210,9 @@
     docView.querySelector('[data-bb="next"]').disabled = bbStep === bbMax;
   }
 
-  // Arrow keys step through the build while the Breadboard page is open.
+  // Arrow keys step through the build while a step-by-step page is open.
   document.addEventListener("keydown", function (event) {
-    if (document.body.dataset.mode !== "breadboard" || !docView.querySelector(".bb-svg")) return;
+    if (!docView.querySelector(".bb-svg") || document.body.dataset.mode === "model") return;
     if (event.key === "ArrowRight") { stepBreadboard(1); event.preventDefault(); }
     if (event.key === "ArrowLeft") { stepBreadboard(-1); event.preventDefault(); }
   });
@@ -221,7 +234,7 @@
         "<code>campus-data.js</code> from the jump-attractor-docs skill into <code>assembly/</code>.</p></div>";
       return;
     }
-    if (name === "breadboard" && data && data.svgs && data.svgs.breadboard) docView.innerHTML = renderBreadboard();
+    if (data && data.svgs && data.svgs[name]) docView.innerHTML = renderBreadboard(name);   // a step-by-step page
     else if (DRAWINGS[name]) docView.innerHTML = renderDrawing(name);
     else if (name === "code") docView.innerHTML = renderCode();
     else docView.innerHTML = renderMarkdown(name);
@@ -237,7 +250,7 @@
   // and a link can open straight to a document. ?doc=bom works too.
   window.addEventListener("hashchange", function () { show(location.hash.slice(1)); });
   const params = new URLSearchParams(location.search);
-  if (params.has("step")) bbStep = Number(params.get("step"));   // e.g. ?doc=breadboard&step=4
+  if (params.has("step")) bbStep = Number(params.get("step"));   // e.g. ?doc=steps&step=4
   const start = location.hash.slice(1) || params.get("doc") || "model";
   show(start);
 })();

@@ -21,11 +21,14 @@ Start-Process -FilePath $edge -Wait -ArgumentList "--headless=new","--use-angle=
 - Viewer URL options: `view=front|angle|side|<part id>`, `explode=0..100`, `xray=1`, `existing=0`,
   `labels=0`, `select=<part id>`. Check at least: default view, pulled apart, a close-up of the
   electronics box with x-ray, and a close-up of whatever part does the main job.
+- Wiring steps page (no breadboard): `index.html?doc=steps&step=N`; breadboard: `?doc=breadboard&step=N`.
 - Location page (campus map): `index.html?doc=location&campus=angle|top|street|pin`. Check the pin
   sits on the right spot. Add `&seethrough=0` to see JUMP's measured roof solid.
 - A model made from a CAD file (step-model-data.js) can be several MB: use
   `--virtual-time-budget=20000`, and check it stands upright and isn't mirrored.
 - Screenshots can't test hover with a real mouse; say so in the report.
+- Several screenshots in a row: start each Edge with its own `--user-data-dir` (a new scratch folder),
+  through PowerShell `Start-Process -Wait`. Run back to back from Git Bash, only the first file was written.
 
 ## Arduino projects
 

@@ -3,12 +3,14 @@
 Shared [Claude Code](https://claude.com/claude-code) skills for the team at
 [Jack's Urban Meeting Place (JUMP)](https://jumpboise.org/) in Boise.
 
-There are three, and the installers below add them all:
+There are four, and they come as one package: the installers below, or the plugin, add them all.
 
 - **JUMP Attractor docs** (`jump-attractor-docs`): the full documentation package for an exhibit.
 - **Part model from datasheet** (`part-model-from-datasheet`): an accurate 3D model of a bought part.
 - **Scan an object from photos** (`scan-object-from-photos`): a real-size 3D model of something you
-  have in hand, from phone photos, rebuilt as a clean CAD-style model.
+  have in hand, from phone photos or video.
+- **Model from mesh** (`model-from-mesh`): turns a lumpy scan into a clean part made of boxes,
+  cylinders, holes and rounded edges, with a **Part Explorer** page for fixing sizes with calipers.
 
 ### JUMP Attractor docs
 
@@ -19,7 +21,9 @@ Attractors"), first made for the PLAY Button:
 2. **AGENTS.md** hand-off notes with a History table, so the next person (or AI) can pick it up.
 3. A numbered **parts list (BOM)** with DigiKey part numbers, and a CSV you can upload to DigiKey's cart.
 4. A numbered **wiring diagram**. The same numbers appear on every part in every file.
-5. An exact **breadboard layout** with a click-through, step-by-step build page.
+5. A click-through, **step-by-step build page**: an exact breadboard layout, or for builds without a
+   breadboard (screw-terminal boards, perfboard, panel jacks) a "Wiring steps" page drawn from one wire
+   list, with the same wires in 3D.
 6. An interactive **3D assembly viewer** (hover any part for its name and part number, pull it apart,
    see through it), plus an `index.html` that opens it. If the project has a CAD file (.step), the
    viewer can show the real design, down to every screw, with a name for each piece. If the parts have
@@ -56,17 +60,40 @@ you through a checklist:
 
 1. **Print the photo mat** (included) and tape it to a lazy Susan. Its random marks and numbered
    targets make the model come out at real size.
-2. **Take three rings of photos** (low, middle, high; about 45 in all), with example pictures to follow.
-   Claude makes a folder for them.
+2. **Take three rings of photos** (low, middle, high; about 45 in all), with example pictures to follow,
+   **or film three slow turns** and let Claude pick the sharpest frames. Claude makes a folder for them.
 3. **Install the free software** (COLMAP and Blender); a check script says what's missing.
 4. **Check the photos and scan:** blurry or missing shots are caught first, then COLMAP builds the
    model and the mat sets its real size. You get a light model (.glb, .stl) and pictures.
 5. **Find the datasheet or reference photos**, if the object is a product, to correct the sizes.
-6. **Rebuild it from simple shapes:** flat-faced boxes, cylinders, holes and rounded edges, as an
-   editable Blender script, with a picture showing where it differs from the scan.
+6. **Rebuild it from simple shapes** (the next skill).
 
 It needs Python, Blender and [COLMAP](https://github.com/colmap/colmap/releases) (free), and an NVIDIA
 graphics card for the detailed scan step.
+
+### Model from mesh, and the Part Explorer
+
+Scans are lumpy. This skill rebuilds one the way a person would in CAD: boxes with truly flat faces
+and rounded edges, cylinders (a lens's rings become steps), knobs and pins that stick out, and round
+holes. Every size goes in one part file as a named number, tagged with where it came from (the scan,
+calipers, the maker's drawing, or a guess).
+
+The **Part Explorer** page shows each part in 3D with its scan faintly behind. Click a shape and type
+what your calipers say, for example turn a lumpy knob into a clean 1/4 in pin 3/4 in long. The model
+changes as you type, and **Save** writes the part file back (in Edge or Chrome, straight into the
+project's folder). One command then rebuilds the STL.
+
+### Every JUMP project gets them all
+
+New JUMP projects get a `.claude/settings.json` that names this package. The first time you open such a
+project in Claude Code, say yes to trusting the folder, then run once:
+
+```
+claude plugin install jump-attractors@jump --scope project
+```
+
+To get new versions automatically, type `/plugin` in Claude Code, open **Marketplaces**, pick **jump**
+and turn on auto-update.
 
 ## To install
 
@@ -108,6 +135,8 @@ Then start a new session. (Use A or B, not both, or you'll have two copies of ea
 1. Download the skill you want (click it, then the download icon on the right). **Don't unzip it.**
    - [`downloads/jump-attractor-docs.zip`](downloads/jump-attractor-docs.zip)
    - [`downloads/part-model-from-datasheet.zip`](downloads/part-model-from-datasheet.zip)
+   - [`downloads/scan-object-from-photos.zip`](downloads/scan-object-from-photos.zip)
+   - [`downloads/model-from-mesh.zip`](downloads/model-from-mesh.zip)
 2. In Claude, go to **Settings → Capabilities → Skills** and click **Upload skill**. Choose the zip.
    Do it once for each zip.
 3. Start a new chat and ask for "PLAY Button style docs".
@@ -125,6 +154,7 @@ Just describe your exhibit and ask. For example:
 - *"Make a 3D model of the SparkFun ROB-11015 solenoid I can design a mount around."*
 - *"Model every part in the BOM and check they all fit in the Hammond box."*
 - *"Help me photo-scan this camera so I can design a clamp for it."*
+- *"Turn this scan into clean shapes, and give me the Part Explorer so I can fix the sizes."*
 
 Claude will ask for measurements and photos, then build the package one piece at a time. Expect a few
 rounds: designs change midway, and the skill tells Claude to update every file when they do.
@@ -134,6 +164,7 @@ rounds: designs change midway, and the skill tells Claude to update every file w
 | File / folder | What it is |
 |---|---|
 | `plugins/jump-attractors/skills/jump-attractor-docs/` | **The docs skill.** `SKILL.md` is the instructions Claude reads; `references/` has the house rules and deeper how-tos; `assets/` has the page templates, logo and breadboard generator. |
+| `plugins/jump-attractors/skills/model-from-mesh/` | **The clean-model skill.** `SKILL.md`; `scripts/` fits, builds and compares part files; `assets/` has the Part Explorer page. |
 | `plugins/jump-attractors/skills/scan-object-from-photos/` | **The photo scan skill.** `SKILL.md` (the 6-step checklist); `assets/` has the photo mats to print and the photo guide pictures; `scripts/` has the setup and photo checks, the COLMAP scan, the low-poly model and the simple-shapes rebuild. |
 | `plugins/jump-attractors/skills/part-model-from-datasheet/` | **The part model skill.** `SKILL.md`; `scripts/` has the Blender helpers, datasheet downloader, measuring, photo check, viewer packer and fit check; `examples/` has the worked solenoid. |
 | `install-windows.bat`, `install-mac.command` | Copy every skill into your Claude Code skills folder (option A). |

@@ -49,6 +49,8 @@ the same rules, follow theirs where they differ.
 │   ├── wiring-diagram.svg  hand-written SVG with numbered badges matching the BOM
 │   ├── breadboard-layout.svg       exact hole-by-hole layout + build order (generated, never hand-edit)
 │   ├── make_breadboard_diagram.py  makes the layout from its LAYOUT section; also refreshes docs-data.js
+│   ├── wiring-steps.svg            no breadboard: the box, every part and wire tagged with its build step
+│   ├── make_wiring_steps.py        makes it (and assembly/wiring-data.js) from one wire list
 │   ├── download-button.svg
 │   └── JUMP_Logo_Alt_White.png   top-right logo on every HTML page (from assets/)
 ├── <code folders>          e.g. an Arduino sketch folder with settings.h
@@ -95,14 +97,18 @@ update every affected file, not just the one being discussed).
    orders, and the "Things to know before ordering" section.
 4. **Wiring diagram.** See `references/wiring-diagram.md`. Render it to PNG and look at it before showing
    the user; overlapping labels are the most common problem.
-5. **Breadboard layout + step-by-step build.** Required for every project with a breadboard. See
-   "The breadboard trio" below.
+5. **Step-by-step build.** Every project gets one, whatever it's built on:
+   - on a **breadboard**: the breadboard layout + step-by-step page, see "The breadboard trio";
+   - on anything else (a **screw-terminal board**, perfboard, relay modules, panel jacks): the wiring
+     steps page, see "Wiring steps (no breadboard)"
 6. **3D viewer**, with its breadboard matching the layout hole for hole. See "Building the 3D viewer" below
    (and "Building the 3D viewer from a CAD file" when there's a STEP file). If the bought parts have
    real models (or a mount will be designed around them), use them and run the fit check: see
    "Using real part models in the viewer".
    Ask where the exhibit is (building, floor, which wall or room) and set its pin: see "The Location page".
 7. **Top-level index.html, README, AGENTS.md, LICENSE, .gitignore.** Use the templates in `assets/`.
+   Also copy `assets/claude-settings.json` to the project's `.claude/settings.json`, so anyone who opens
+   the project in Claude Code gets the JUMP skills (see "Every project gets the JUMP skills").
 8. **Verify, then report** what was checked and what wasn't (e.g. "hover not tried with a real mouse").
 
 ## The breadboard trio (always, whenever the build uses a breadboard)
@@ -134,6 +140,34 @@ Verify all three: render the layout PNG; screenshot the Breadboard page at step 
 step (`?doc=breadboard&step=4`); screenshot the 3D board from above (`?view=breadboard-top&labels=0`) and
 check it against the layout row by row. Say that hover tooltips weren't tried with a real mouse.
 Details and planning rules: `references/wiring-diagram.md`.
+
+## Wiring steps (no breadboard)
+
+For builds on a screw-terminal board, perfboard, relay modules and panel parts (first done for
+Forced Perspective's control box). The same idea as the breadboard trio, and the same three always agree:
+
+1. **One wire list:** `images/make_wiring_steps.py` (copy from `assets/images/`). Fill in its settings:
+   - `TITLE`, `VIEW` ("top" for a box on a table, "front" for one on a wall) and `ENCLOSURE`;
+   - `TERMINALS`: each screw and lug, in its part model's own millimetres, with terminal names taken from
+     the boards' pin tables (the datasheet's J-numbers, the silk-screen labels);
+   - `STEPS`: the build in order, each step mounting parts and/or adding wires named
+     `"<part label>/<terminal>"`. Chains (one wire joining several lugs) are allowed.
+
+   It needs the parts placed in `assembly/part-layout.js` with real models (see "Using real part models"
+   below). Simple-shape parts don't have terminal spots: give those parts a model first.
+2. **The Wiring steps page:** in `assembly/index.html` use the `Wiring steps` nav link instead of
+   `Breadboard`, and in `update_docs.py` put `("steps", "images/wiring-steps.svg")` in
+   `INTERACTIVE_SVGS`. `docs.js` gives any such drawing the ◀ Back / Next ▶ page with hover names; the
+   title and step-0 sentence come from the drawing (`data-title`, `data-step0`).
+3. **The matching 3D wires:** the script also writes `assembly/wiring-data.js`; uncomment its `<script>`
+   line in `index.html`, and `models.js`'s `defineWires()` draws every wire from it. Positions come
+   only from `part-layout.js` (use `placed(label)` in `models.js` for anything else that must follow a part).
+
+Rules: **give every ground a place to land** (a lever connector, `JUNCTION` in the script, with an
+opening per ground wire, beats twisting them together); **tag terminal spots that are guesses**
+(GUESS in a comment, and say so in the report); run the script again after any wire or part change.
+Verify: screenshot `?doc=steps&step=0`, a middle step and the last step, plus a 3D view of the box, and
+check the wires land on the right terminals.
 
 ## Building the 3D viewer
 
@@ -290,6 +324,32 @@ their names, and switch between whole block, from above, from across Myrtle St a
 
 Verify: screenshot `?doc=location&campus=angle`, `campus=top` and `campus=pin`, and check the pin is in
 the right place on the map.
+
+## The Part Explorer (parts made of simple shapes)
+
+When parts have **part files** (`models/<name>-primitives.json`, from the **model-from-mesh** skill: a
+scan or any mesh rebuilt from boxes, cylinders and holes), the project page gets a **Part Explorer**:
+each part in 3D, with its scan faintly behind it; click a shape, type caliper readings, Save. Copy
+`part-explorer.html` and `part-explorer.js` from that skill's `assets/` into `assembly/`, run its
+`update_parts.py models` (it builds each part's STL and makes `assembly/part-primitives-data.js`), and
+uncomment the `Part Explorer` link in `assembly/index.html`'s nav. The built STLs are ordinary part
+models: place them in `part-layout.js` like any other (see "Using real part models in the viewer").
+
+## Every project gets the JUMP skills
+
+All JUMP skills are one plugin (`jump-attractors`) in one marketplace (`jump`, this GitHub repo), so
+getting it gets them all. Every new project gets `.claude/settings.json` from
+`assets/claude-settings.json`: it names the marketplace and turns the plugin on for the project. Tell
+the user what each person has to do once, because the file alone doesn't install anything:
+
+1. Open the project in Claude Code and accept the "trust this folder" question (until then the file is
+   ignored, without a message).
+2. Run, once per copy of the project: `claude plugin install jump-attractors@jump --scope project`
+3. To get new versions automatically: in Claude Code, `/plugin` → **Marketplaces** → `jump` → turn on
+   auto-update (it's off by default for GitHub marketplaces). Or update by hand:
+   `claude plugin marketplace update jump`, then `/reload-plugins`.
+
+Commit `.claude/settings.json` with the project (not `.claude/settings.local.json`, which stays personal).
 
 ## README shape
 

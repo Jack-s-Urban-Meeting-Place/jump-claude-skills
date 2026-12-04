@@ -296,8 +296,22 @@ const Models = (function () {
   }
 
   // EXAMPLE wires. Every wire that leaves the breadboard starts at its exact hole via fromBoard().
+  // Where a placed part is (its "at" in part-layout.js), so labels and wires can follow the parts.
+  function placed(label) {
+    const p = PART_LAYOUT.parts.find(function (part) { return part.label === label; });
+    if (!p) throw new Error("part-layout.js has no part called '" + label + "'");
+    return p.at;
+  }
+
   function defineWires() {
+    // With a "Wiring steps" page, every wire inside the box comes from wiring-data.js
+    // (images/make_wiring_steps.py): the same list draws the steps, so they always agree.
+    // Its junction (lever connector) spot is WIRING_DATA.junction.at, for the shape that marks it.
+    const fromWiringSteps = (typeof WIRING_DATA !== "undefined" ? WIRING_DATA.wires : []).map(function (w) {
+      return { part: "wire", color: w.color, radius: w.radius, points: w.points };
+    });
     return [
+      ...fromWiringSteps,
       { part: "wire", color: "#e08a00", radius: 0.05, shrinkAt: 0.9, points: [
         ...fromBoard("j9", -1, 0), ["box", BOX.x - 2.6, BOX.y + 0.6, BOX_TOP + 0.3], ["frame", 2, 4, 3]] },
     ];

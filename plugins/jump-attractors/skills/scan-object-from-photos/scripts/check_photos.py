@@ -33,7 +33,8 @@ sys.path.insert(0, HERE)
 # ----- Settings ----------------------------------------------------------------
 GOOD_TYPES = (".jpg", ".jpeg", ".png", ".tif", ".tiff")
 BAD_TYPES = {".heic": "iPhone HEIC: set the camera to 'Most Compatible' (JPEG), or convert them",
-             ".mov": "a video: take photos instead", ".mp4": "a video: take photos instead",
+             ".mov": "a video: pull photos out of it with frames_from_video.py",
+             ".mp4": "a video: pull photos out of it with frames_from_video.py",
              ".dng": "RAW: export JPEGs", ".cr2": "RAW: export JPEGs", ".nef": "RAW: export JPEGs"}
 MIN_PHOTOS = 40              # three rings of 16-24 photos is about right; fewer leaves gaps
 SHARPNESS_SHARE = 0.35       # a photo much blurrier than the set's typical photo is flagged

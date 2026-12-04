@@ -1,0 +1,56 @@
+{
+  "about": "Centre of each numbered target, in inches from the top-left corner of the grid (x to the right, y down the page). Grid squares are 1 inch.",
+  "mat": "small",
+  "pdf": "photo-mat-11x17.pdf",
+  "seed": 2026,
+  "targets": [
+    {
+      "number": 1,
+      "x_in": 1,
+      "y_in": 1,
+      "square_corner": "top-left of B2"
+    },
+    {
+      "number": 2,
+      "x_in": 6,
+      "y_in": 1,
+      "square_corner": "top-left of G2"
+    },
+    {
+      "number": 3,
+      "x_in": 15,
+      "y_in": 1,
+      "square_corner": "top-left of P2"
+    },
+    {
+      "number": 4,
+      "x_in": 1,
+      "y_in": 8,
+      "square_corner": "top-left of B9"
+    },
+    {
+      "number": 5,
+      "x_in": 8,
+      "y_in": 8,
+      "square_corner": "top-left of I9"
+    },
+    {
+      "number": 6,
+      "x_in": 15,
+      "y_in": 8,
+      "square_corner": "top-left of P9"
+    },
+    {
+      "number": 7,
+      "x_in": 4,
+      "y_in": 4,
+      "square_corner": "top-left of E5"
+    },
+    {
+      "number": 8,
+      "x_in": 11,
+      "y_in": 6,
+      "square_corner": "top-left of L7"
+    }
+  ]
+}

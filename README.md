@@ -3,10 +3,12 @@
 Shared [Claude Code](https://claude.com/claude-code) skills for the team at
 [Jack's Urban Meeting Place (JUMP)](https://jumpboise.org/) in Boise.
 
-There are two, and the installers below add both:
+There are three, and the installers below add them all:
 
 - **JUMP Attractor docs** (`jump-attractor-docs`): the full documentation package for an exhibit.
 - **Part model from datasheet** (`part-model-from-datasheet`): an accurate 3D model of a bought part.
+- **Scan an object from photos** (`scan-object-from-photos`): a real-size 3D model of something you
+  have in hand, from phone photos, rebuilt as a clean CAD-style model.
 
 ### JUMP Attractor docs
 
@@ -47,6 +49,25 @@ skill teaches Claude to:
 It was first used on all 14 bought parts of the Forced Perspective project. It needs
 [Blender](https://www.blender.org/download/) (free) and Python on the computer.
 
+### Scan an object from photos
+
+For things that have no 3D file at all: a camera in its cage, a tool, part of an exhibit. Claude walks
+you through a checklist:
+
+1. **Print the photo mat** (included) and tape it to a lazy Susan. Its random marks and numbered
+   targets make the model come out at real size.
+2. **Take three rings of photos** (low, middle, high; about 45 in all), with example pictures to follow.
+   Claude makes a folder for them.
+3. **Install the free software** (COLMAP and Blender); a check script says what's missing.
+4. **Check the photos and scan:** blurry or missing shots are caught first, then COLMAP builds the
+   model and the mat sets its real size. You get a light model (.glb, .stl) and pictures.
+5. **Find the datasheet or reference photos**, if the object is a product, to correct the sizes.
+6. **Rebuild it from simple shapes:** flat-faced boxes, cylinders, holes and rounded edges, as an
+   editable Blender script, with a picture showing where it differs from the scan.
+
+It needs Python, Blender and [COLMAP](https://github.com/colmap/colmap/releases) (free), and an NVIDIA
+graphics card for the detailed scan step.
+
 ## To install
 
 Pick the one that matches how you use Claude.
@@ -55,7 +76,7 @@ Pick the one that matches how you use Claude.
 
 [![Download the skills (zip)](images/download-button.svg)](https://github.com/Jack-s-Urban-Meeting-Place/jump-claude-skills/archive/refs/heads/main.zip)
 
-1. Click the green button above. You get `jump-claude-skills-main.zip` (about 0.3 MB).
+1. Click the green button above. You get `jump-claude-skills-main.zip` (about 7 MB).
 2. Unzip it. **Windows:** right-click the zip → **Extract All…** → **Extract**. **Mac:** double-click it.
 3. Open the unzipped folder and run the installer:
    - **Windows:** double-click **`install-windows.bat`**. If Windows shows "Windows protected your PC",
@@ -103,6 +124,7 @@ Just describe your exhibit and ask. For example:
 - *"Set this up like the PLAY Button."*
 - *"Make a 3D model of the SparkFun ROB-11015 solenoid I can design a mount around."*
 - *"Model every part in the BOM and check they all fit in the Hammond box."*
+- *"Help me photo-scan this camera so I can design a clamp for it."*
 
 Claude will ask for measurements and photos, then build the package one piece at a time. Expect a few
 rounds: designs change midway, and the skill tells Claude to update every file when they do.
@@ -112,6 +134,7 @@ rounds: designs change midway, and the skill tells Claude to update every file w
 | File / folder | What it is |
 |---|---|
 | `plugins/jump-attractors/skills/jump-attractor-docs/` | **The docs skill.** `SKILL.md` is the instructions Claude reads; `references/` has the house rules and deeper how-tos; `assets/` has the page templates, logo and breadboard generator. |
+| `plugins/jump-attractors/skills/scan-object-from-photos/` | **The photo scan skill.** `SKILL.md` (the 6-step checklist); `assets/` has the photo mats to print and the photo guide pictures; `scripts/` has the setup and photo checks, the COLMAP scan, the low-poly model and the simple-shapes rebuild. |
 | `plugins/jump-attractors/skills/part-model-from-datasheet/` | **The part model skill.** `SKILL.md`; `scripts/` has the Blender helpers, datasheet downloader, measuring, photo check, viewer packer and fit check; `examples/` has the worked solenoid. |
 | `install-windows.bat`, `install-mac.command` | Copy every skill into your Claude Code skills folder (option A). |
 | `.claude-plugin/marketplace.json`, `plugins/jump-attractors/.claude-plugin/plugin.json` | Let Claude Code install it as a plugin (option B). |

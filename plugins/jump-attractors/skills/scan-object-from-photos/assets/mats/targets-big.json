@@ -1,0 +1,68 @@
+{
+  "about": "Centre of each numbered target, in inches from the top-left corner of the grid (x to the right, y down the page). Grid squares are 1 inch.",
+  "mat": "big",
+  "pdf": "photo-mat-big-2-sheets-11x17.pdf",
+  "seed": 2026,
+  "targets": [
+    {
+      "number": 1,
+      "x_in": 1,
+      "y_in": 1,
+      "square_corner": "top-left of B2"
+    },
+    {
+      "number": 2,
+      "x_in": 7,
+      "y_in": 1,
+      "square_corner": "top-left of H2"
+    },
+    {
+      "number": 3,
+      "x_in": 19,
+      "y_in": 1,
+      "square_corner": "top-left of T2"
+    },
+    {
+      "number": 4,
+      "x_in": 1,
+      "y_in": 14,
+      "square_corner": "top-left of B15"
+    },
+    {
+      "number": 5,
+      "x_in": 11,
+      "y_in": 14,
+      "square_corner": "top-left of L15"
+    },
+    {
+      "number": 6,
+      "x_in": 19,
+      "y_in": 14,
+      "square_corner": "top-left of T15"
+    },
+    {
+      "number": 7,
+      "x_in": 4,
+      "y_in": 7,
+      "square_corner": "top-left of E8"
+    },
+    {
+      "number": 8,
+      "x_in": 16,
+      "y_in": 9,
+      "square_corner": "top-left of Q10"
+    },
+    {
+      "number": 9,
+      "x_in": 8,
+      "y_in": 4,
+      "square_corner": "top-left of I5"
+    },
+    {
+      "number": 10,
+      "x_in": 13,
+      "y_in": 11,
+      "square_corner": "top-left of N12"
+    }
+  ]
+}

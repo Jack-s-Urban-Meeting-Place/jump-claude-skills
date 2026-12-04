@@ -11,8 +11,8 @@
     {
       "name": "jump-attractors",
       "source": "./plugins/jump-attractors",
-      "description": "JUMP's Claude skills: the documentation package for JUMP Attractors (interactive exhibits: README with download button, AGENTS.md, numbered DigiKey BOM and cart CSV, wiring diagram, step-by-step breadboard, 3D assembly viewer, campus location map), accurate 3D models of bought parts from their datasheets with a fit check, plus JUMP's house rules.",
-      "version": "1.4.0"
+      "description": "JUMP's Claude skills: the documentation package for JUMP Attractors (interactive exhibits: README with download button, AGENTS.md, numbered DigiKey BOM and cart CSV, wiring diagram, step-by-step breadboard, 3D assembly viewer, campus location map), accurate 3D models of bought parts from their datasheets with a fit check, real-size 3D scans of objects from phone photos rebuilt as clean CAD-style models, plus JUMP's house rules.",
+      "version": "1.5.0"
     }
   ]
 }

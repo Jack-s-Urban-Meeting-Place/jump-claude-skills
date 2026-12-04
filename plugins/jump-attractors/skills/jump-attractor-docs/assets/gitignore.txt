@@ -3,6 +3,10 @@ site photos/
 diagrams/
 # Makers' datasheets (their copyright), downloaded by get_datasheets.py
 Datasheets/
+# Photo scans (scan-object-from-photos skill): the photos, COLMAP's work (GBs), reference material
+scan/photos*/
+scan/*-scan/
+scan/reference/
 
 # Internal team resources: the 3D assembly viewer and the page that opens it.
 # They stay on the shared drive; only the code and docs go to GitHub.

@@ -29,4 +29,5 @@ echo
 echo "Done! Start a new Claude Code session and try:"
 echo "  \"make the PLAY Button style docs\"       (jump-attractor-docs)"
 echo "  \"make a 3D model of this part number\"   (part-model-from-datasheet)"
+echo "  \"help me photo-scan this object\"        (scan-object-from-photos)"
 read -p "Press Return to close."

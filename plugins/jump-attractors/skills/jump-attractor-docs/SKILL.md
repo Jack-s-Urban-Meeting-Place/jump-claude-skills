@@ -169,6 +169,17 @@ Forced Perspective's control box). The same idea as the breadboard trio, and the
 3. **The matching 3D wires:** the script also writes `assembly/wiring-data.js`; uncomment its `<script>`
    line in `index.html`, and `models.js`'s `defineWires()` draws every wire from it. Positions come
    only from `part-layout.js` (use `placed(label)` in `models.js` for anything else that must follow a part).
+4. **The wire cut list:** the script prints a Markdown table (step, colour, from → to, inches to cut)
+   and the total per colour; paste it into the README's build steps. Each step's text on the page ends
+   with "cut N in" too. A length is the wire's path in the pulled-apart 3D view (lid wires: with the lid
+   flipped forward), +10% for bends, +1 in for stripping, rounded up. Keep `EXPLODE` in the script the
+   same as `EXPLODE` in `models.js`.
+
+How the drawing reads: the box with its lid off and, when parts sit in the lid (`GROUP_LEAVES` "in"),
+below it **the lid flipped forward**, inside up, as people hold it while wiring. Wires run in **square
+routes on their own lanes** (along each wall, across the gap to the lid, between boards), so they never
+sit on top of each other (`LANE_START`, `LANE_GAP`). Pressing Next makes the current step glow and
+**fades finished steps** (`docs.js` marks them `done`; the drawing's CSS fades `.bb-part.done`).
 
 Rules: **give every ground a place to land** (a lever connector, `JUNCTION` in the script, with an
 opening per ground wire, beats twisting them together); **tag terminal spots that are guesses**

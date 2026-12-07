@@ -196,6 +196,7 @@
       const s = Number(el.dataset.step);
       el.classList.toggle("future", bbStep !== null && s > bbStep);
       el.classList.toggle("current", bbStep !== null && s === bbStep);
+      el.classList.toggle("done", bbStep !== null && s < bbStep);   // a drawing can fade finished steps (.bb-part.done)
     });
     const status = document.getElementById("bbStatus");
     if (bbStep === null) {

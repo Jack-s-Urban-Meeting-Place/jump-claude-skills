@@ -171,7 +171,8 @@ and check the printed size against the drawing's overall sizes.
 - Workbench renders a grey background unless `scene.view_settings.view_transform = "Standard"`
   (`render_views` does this); per-piece colours help blades, outlets and terminals show up.
 - **Screw-terminal blocks:** model the body plus a thin barrier between each pair of terminals and a
-  screw head in each gap, not one solid box: a solid box buries the screw heads, so nobody can see where
+  screw head in each gap (each sunk about 0.1 mm into the body: shapes that only touch can make the join
+  fail silently), not one solid box: a solid box buries the screw heads, so nobody can see where
   the wires land (PLAY Button's DC-DC converter).
 - **Part files for the Part Explorer:** a finished datasheet model can also get a hand-written
   model-from-mesh part file (same numbers, same tags), so people can check and change its sizes in the

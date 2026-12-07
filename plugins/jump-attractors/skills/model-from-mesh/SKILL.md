@@ -44,7 +44,9 @@ on Z = 0, centred on X = Y = 0 (like the part models). One shape per line:
 ## Steps
 
 1. **Fit:** `python <skill>/scripts/fit_primitives.py <mesh.ply> --name <part> --output models`
-   (a photo scan's low-poly `.ply` in inches, y up; other meshes: convert to that first). It squares the
+   (a photo scan's low-poly `.ply` in inches, y up; other meshes: convert to that first). For a photo
+   scan, use the `.ply` that the scan skill's `make_low_poly.py` writes: the tested numbers came from it,
+   and an older, differently exported model of the same camera fitted much worse (42% within 1 mm, not 63%). It squares the
    mesh up, finds flat faces, stepped cylinders and real holes, fills the shape with as few boxes as it
    can (every box face on a measured wall), takes a second look at anything **sticking out** (a knob, a
    pin, a lever: a cylinder if it's round enough, else a box) and measures each outside edge's fillet.
@@ -87,6 +89,14 @@ Modelling tips that came out of it:
 - **Screw-terminal blocks:** model the body, then a thin barrier box between each pair of terminals,
   and a short cylinder for each screw head in the gap. One solid box for the whole block buries the
   screw heads, and then nobody can see or check where the wires go.
+- **Overlap shapes that touch by about 0.1 mm** (a barrier sitting on a body, a block on a board).
+  Shapes that only touch can make Blender's join fail silently: a 17-barrier terminal block in Forced
+  Perspective came out 0 mm tall, screw heads only, until its barriers sank 0.1 mm into the body. Keep
+  fillets under half the thinnest side too (1.5 mm, not 1.6 mm, on a 1.6 mm board).
+  `build_part.py` now warns when the built part's size doesn't match what its shapes add up to.
+- **Colours:** a part file's `"colour"` is one of `blender_helpers.COLOURS`: black, grey, white, red,
+  green, blue, yellow or orange plastic, steel, aluminium, brass, copper, green board, blue board. An
+  unknown name builds in grey with a warning.
 - Put the shapes in the order someone would look for them: main body first, then what's attached to
   it, holes last.
 

@@ -47,6 +47,12 @@ COLOURS = {
     "green board": (0.10, 0.45, 0.25),
     "blue board": (0.12, 0.30, 0.65),
     "red": (0.80, 0.12, 0.10),
+    "red plastic": (0.80, 0.12, 0.10),
+    "green plastic": (0.15, 0.60, 0.25),
+    "blue plastic": (0.15, 0.35, 0.75),
+    "yellow plastic": (0.95, 0.80, 0.15),
+    "orange plastic": (0.95, 0.50, 0.10),
+    "aluminium": (0.78, 0.79, 0.80),
 }
 
 
@@ -162,6 +168,9 @@ def paint(ob, colour):
     """Colour a piece for the check pictures. colour = a name from COLOURS, an (r, g, b), or a grey 0..1.
     Paint pieces BEFORE joining them: join() keeps each piece's colour."""
     if isinstance(colour, str):
+        if colour not in COLOURS:     # a typo or a new name: say so, and carry on in grey
+            print(f"WARNING: no colour called '{colour}'. Use one of: {', '.join(COLOURS)}, or (r, g, b). Using grey.")
+            colour = "grey plastic"
         name, rgb = colour, COLOURS[colour]
     elif isinstance(colour, (int, float)):
         name, rgb = f"grey {colour:.2f}", (colour, colour, colour)

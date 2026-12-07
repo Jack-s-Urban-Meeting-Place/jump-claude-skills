@@ -95,6 +95,8 @@ def main():
                 sys.exit("Blender stopped with an error:\n" + (result.stdout + result.stderr)[-1500:])
             size = [l for l in result.stdout.splitlines() if "Size (mm)" in l]
             print("   " + (size[0] if size else "built"))
+            for warning in (l for l in result.stdout.splitlines() if l.startswith("WARNING")):
+                print("   " + warning)
 
     parts = {}
     for path in files:

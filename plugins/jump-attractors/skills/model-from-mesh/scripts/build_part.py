@@ -132,6 +132,42 @@ def build(part):
     return model
 
 
+def expected_size(part):
+    """The size the shapes add up to (boxes and cylinders; holes only cut), to check the build against."""
+    lo, hi = [float("inf")] * 3, [float("-inf")] * 3
+    for s in part["shapes"]:
+        if s["type"] == "box":
+            a = [c - d / 2 for c, d in zip(s["centre"], s["size"])]
+            b = [c + d / 2 for c, d in zip(s["centre"], s["size"])]
+        elif s["type"] == "cylinder":
+            k = "xyz".index(s["axis"])
+            a, b = list(s["base"]), list(s["base"])
+            b[k] += s["direction"] * s["length"]
+            a, b = [min(u, v) for u, v in zip(a, b)], [max(u, v) for u, v in zip(a, b)]
+            for i in range(3):
+                if i != k:
+                    a[i] -= s["diameter"] / 2
+                    b[i] += s["diameter"] / 2
+        else:
+            continue
+        lo = [min(u, v) for u, v in zip(lo, a)]
+        hi = [max(u, v) for u, v in zip(hi, b)]
+    return [h - l for l, h in zip(lo, hi)]
+
+
+def check_size(part, ob):
+    """Blender's join can fail without an error (shapes that only TOUCH, never overlap, are the usual
+    cause): the part comes out missing pieces or 0 mm tall. Compare with what the shapes add up to."""
+    built = [max(v.co[i] for v in ob.data.vertices) - min(v.co[i] for v in ob.data.vertices) for i in range(3)]
+    want = expected_size(part)
+    off = [abs(b - w) > max(1.0, 0.05 * w) for b, w in zip(built, want)]
+    if any(off):
+        print(f"WARNING: {part['part']} built {[round(v, 1) for v in built]} mm, but its shapes add up to "
+              f"{[round(v, 1) for v in want]} mm. Look at its views picture. Usually the join failed: make shapes "
+              "that touch overlap by about 0.1 mm and keep fillets under half the thinnest side. Or a hole cuts "
+              "away more than it should. Fix it, then build again.")
+
+
 def build_file(path):
     from blender_helpers import export_stl, print_size, render_views, start_empty_scene
     part = json.load(open(path, encoding="utf-8"))
@@ -140,6 +176,7 @@ def build_file(path):
     out = path[:-len(".json")]
     export_stl(ob, out + "-mm.stl")
     print_size(part["part"] + ":", ob)
+    check_size(part, ob)
     lo = [min(v.co[i] for v in ob.data.vertices) for i in range(3)]
     hi = [max(v.co[i] for v in ob.data.vertices) for i in range(3)]
     size = max(h - l for l, h in zip(lo, hi))

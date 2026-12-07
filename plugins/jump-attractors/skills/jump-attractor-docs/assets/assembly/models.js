@@ -130,8 +130,13 @@ const Models = (function () {
   // "bottom-:17" = the bottom − rail beside row 17. If the layout changes,
   // change it in both places.
   const BB = { x: BOX.x - 0.4, y: BOX.y, length: 3.3, width: 2.1 };   // BB400, real size; rows run along x
-  const BB_COLUMNS = { a: 0.55, b: 0.45, c: 0.35, d: 0.25, e: 0.15, f: -0.15, g: -0.25, h: -0.35, i: -0.45, j: -0.55 };
-  const BB_RAILS = { "top+": 0.90, "top-": 0.80, "bottom-": -0.80, "bottom+": -0.90 };
+  // A true top view (row 1 toward -x) has column J toward +y and A toward -y: BusBoard's datasheet.
+  // Rails beside J: - outer, + inner. Rails beside A: - inner, + outer. Rail holes sit half a row along
+  // (spots like "top-:11.5"), 25 per rail, none beside rows 6, 12, 18, 24, 30.
+  const BB_COLUMNS = { j: 0.55, i: 0.45, h: 0.35, g: 0.25, f: 0.15, e: -0.15, d: -0.25, c: -0.35, b: -0.45, a: -0.55 };
+  const BB_RAILS = { "top+": 0.80, "top-": 0.90, "bottom-": -0.80, "bottom+": -0.90 };
+  const BB_RAIL_ROWS = [];
+  for (let g = 0; g < 5; g++) for (let h = 0; h < 5; h++) BB_RAIL_ROWS.push(g * 6 + h + 1.5);
 
   function bbRowX(row) { return BB.x + (row - 15.5) * 0.1; }
 
@@ -164,14 +169,16 @@ const Models = (function () {
     c.fillStyle = "#f7f7f4"; c.fillRect(0, 0, canvas.width, canvas.height);
     c.fillStyle = "#e4e4de"; c.fillRect(0, py(0.08), canvas.width, 0.16 * scale);   // middle channel
     const ends = [px((1 - 15.5) * 0.1) - 10, px((30 - 15.5) * 0.1) + 10];
-    [[0.97, "#d32f2f"], [0.73, "#1e63d6"], [-0.73, "#1e63d6"], [-0.97, "#d32f2f"]].forEach(function (stripe) {
+    [[0.97, "#222"], [0.73, "#d32f2f"], [-0.73, "#222"], [-0.97, "#d32f2f"]].forEach(function (stripe) {
       c.fillStyle = stripe[1]; c.fillRect(ends[0], py(stripe[0]) - 2, ends[1] - ends[0], 4);
     });
     c.fillStyle = "#55554f";
-    const ys = Object.values(BB_COLUMNS).concat(Object.values(BB_RAILS));
     for (let row = 1; row <= 30; row++) {
-      ys.forEach(function (y) { c.fillRect(px((row - 15.5) * 0.1) - 4, py(y) - 4, 8, 8); });
+      Object.values(BB_COLUMNS).forEach(function (y) { c.fillRect(px((row - 15.5) * 0.1) - 4, py(y) - 4, 8, 8); });
     }
+    BB_RAIL_ROWS.forEach(function (row) {
+      Object.values(BB_RAILS).forEach(function (y) { c.fillRect(px((row - 15.5) * 0.1) - 4, py(y) - 4, 8, 8); });
+    });
     c.fillStyle = "#888"; c.font = "16px Segoe UI, Arial"; c.textAlign = "center";
     [1, 5, 10, 15, 20, 25, 30].forEach(function (row) { c.fillText(String(row), px((row - 15.5) * 0.1), py(0.66)); });
     return new THREE.CanvasTexture(canvas);
@@ -235,54 +242,55 @@ const Models = (function () {
     bb.userData.partId = "breadboard";
     g.add(bb);
 
-    // Step 1. N: Arduino Nano. Seen from above with the USB end at row 1, its D12...TX1 row is in
-    // column d and its D13/A0-A7/5V row in column h (Arduino's datasheet A000005, page 9). Check the
-    // pin sides against the maker's pinout before laying out: a swapped pair of rows is a mirror image.
+    // Step 1. N: Arduino Nano, pins in columns g and c, rows 1-15, USB end past row 1.
+    // Seen from above with the USB end at row 1, its D12...TX1 row is in column g (the F-J half, +y)
+    // and its D13/A0-A7/5V row in column c (Arduino's datasheet A000005, page 9). The board is drawn
+    // as a true top view (BusBoard's BB400 datasheet): with row 1 toward -x, column J is toward +y.
     // Its board is 1.7" long: about 0.2" past row 1 (USB end) and 0.1" past row 15.
-    const nanoY = BB.y + (BB_COLUMNS.d + BB_COLUMNS.h) / 2;
+    const nanoY = BB.y + (BB_COLUMNS.g + BB_COLUMNS.c) / 2;
     const nanoX = (bbRowX(1) - 0.2 + bbRowX(15) + 0.1) / 2;
     const pcbZ = BREADBOARD_TOP + 0.13;
     addMesh(g, new THREE.BoxGeometry(1.7, 0.7, 0.06), material("#1565c0"), "nano", nanoX, nanoY, pcbZ);
     addMesh(g, new THREE.BoxGeometry(0.32, 0.3, 0.16), material("#cfd3d6", { metalness: 0.6 }), "nano",
       bbRowX(1) - 0.12, nanoY, pcbZ + 0.11);
     addMesh(g, new THREE.BoxGeometry(0.3, 0.3, 0.05), material("#111"), "nano", bbRowX(9), nanoY, pcbZ + 0.055);
-    for (const column of ["d", "h"]) {           // the two rows of header pins, in the holes
+    for (const column of ["g", "c"]) {           // the two rows of header pins, in the holes
       addMesh(g, new THREE.BoxGeometry(1.5, 0.1, 0.1), material("#222"), "nano",
         bbRowX(8), BB.y + BB_COLUMNS[column], BREADBOARD_TOP + 0.05);
     }
 
-    // Steps 2-3: power jumpers.
-    jumper(g, "j12", "bottom+:12", "#d32f2f");       // Nano 5V (h12) -> bottom + rail
-    jumper(g, "a12", "top-:12", "#222");              // Nano GND (d12) -> top - rail
-    jumper(g, "top+:21", "bottom+:21", "#d32f2f");   // top + rail <-> bottom + rail
+    // Steps 2-3: power jumpers. Rail holes sit half a row along, so rail spots end in .5.
+    jumper(g, "a12", "bottom+:11.5", "#d32f2f");       // Nano 5V (c12) -> bottom + rail (outer)
+    jumper(g, "j12", "top-:11.5", "#222");              // Nano GND (g12) -> top - rail (outer)
+    jumper(g, "top+:21.5", "bottom+:21.5", "#d32f2f");   // top + rail <-> bottom + rail
 
     // Step 4: 1 MΩ touch resistor, D8 to D4 (brown-black-green).
-    axialPart(g, "r1m", "b5", "b9", "#d8c49a", ["#6d3b1f", "#111", "#2e8b3a", "#c9a227"]);
-    // Step 5: the LED MOSFET's gate parts: 220 Ω from D3 (b10) to row 17, and a 10 kΩ pull-down from
-    // the D3 row (a10) to the top - rail. The gate wire leaves from a17.
-    axialPart(g, "r220", "b10", "b17", "#d8c49a", ["#c62828", "#c62828", "#6d3b1f", "#c9a227"]);
-    axialPart(g, "r10k", "a10", "top-:10", "#d8c49a", ["#6d3b1f", "#111", "#ef6c00", "#c9a227"]);
+    axialPart(g, "r1m", "i5", "i9", "#d8c49a", ["#6d3b1f", "#111", "#2e8b3a", "#c9a227"]);
+    // Step 5: the LED MOSFET's gate parts: 220 Ω from D3 (i10) to row 17, and a 10 kΩ pull-down from
+    // the D3 row (j10) to the top - rail. The gate wire leaves from j17.
+    axialPart(g, "r220", "i10", "i17", "#d8c49a", ["#c62828", "#c62828", "#6d3b1f", "#c9a227"]);
+    axialPart(g, "r10k", "j10", "top-:10.5", "#d8c49a", ["#6d3b1f", "#111", "#ef6c00", "#c9a227"]);
     // Step 6: 220 Ω from D2 to the magnet MOSFET's gate row (red-red-brown).
-    axialPart(g, "r220", "c11", "c18", "#d8c49a", ["#c62828", "#c62828", "#6d3b1f", "#c9a227"]);
+    axialPart(g, "r220", "h11", "h18", "#d8c49a", ["#c62828", "#c62828", "#6d3b1f", "#c9a227"]);
 
-    // Step 7: #2 magnet MOSFET (TO-220): legs in e18 (G), e19 (D), e20 (S), printed side toward the
-    // middle channel and the metal tab toward the a side. (Row 18, not 17: it's 4 rows wide and must
-    // clear the Nano's end. And a mirror isn't a turn: keep G-D-S in order by turning the part round.)
-    const fetX = bbRowX(19), fetY = BB.y + BB_COLUMNS.e, bodyZ = BREADBOARD_TOP + 0.3;
+    // Step 7: #2 magnet MOSFET (TO-220): legs in f18 (G), f19 (D), f20 (S), printed side toward the
+    // middle channel and the metal tab toward the J side, so G-D-S run in increasing rows.
+    // (Row 18, not 17: it's 4 rows wide and must clear the Nano's end.)
+    const fetX = bbRowX(19), fetY = BB.y + BB_COLUMNS.f, bodyZ = BREADBOARD_TOP + 0.3;
     addMesh(g, new THREE.BoxGeometry(0.4, 0.18, 0.36), material("#151515"), "mosfet", fetX, fetY, bodyZ);
     addMesh(g, new THREE.BoxGeometry(0.4, 0.05, 0.5), material("#c9ccd0", { metalness: 0.6 }), "mosfet",
       fetX, fetY + 0.115, bodyZ + 0.07);
     for (const row of [18, 19, 20]) {
-      const leg = bbHole("e" + row);
+      const leg = bbHole("f" + row);
       addMesh(g, cylinderZ(0.015, 0.12, 6), material("#bbb", { metalness: 0.6 }), "mosfet", leg.x, leg.y, leg.z + 0.06);
     }
 
     // Step 8: 10 kΩ gate pull-down to the top - rail (brown-black-orange), and the source jumper.
-    axialPart(g, "r10k", "a18", "top-:18", "#d8c49a", ["#6d3b1f", "#111", "#ef6c00", "#c9a227"]);
-    jumper(g, "a20", "top-:20", "#222");
+    axialPart(g, "r10k", "j18", "top-:17.5", "#d8c49a", ["#6d3b1f", "#111", "#ef6c00", "#c9a227"]);
+    jumper(g, "j20", "top-:20.5", "#222");
 
-    // Step 9: #3 diode, plain end in the drain row (a19), striped end in the outer top + rail.
-    axialPart(g, "diode", "a19", "top+:19", "#151515", null, true);
+    // Step 9: #3 diode, plain end in the drain row (j19), striped end in the top + rail (the inner one).
+    axialPart(g, "diode", "j19", "top+:19.5", "#151515", null, true);
   }
 
   // ----- Wires: rebuilt when the explode slider moves -------------------------
@@ -291,7 +299,8 @@ const Models = (function () {
 
   // Route a wire the way a person would: up out of its hole, across to the board's near (top-rail, +y)
   // edge, along that edge, and out past one end of the board, so wires never cover the board itself.
-  // (The example's parts are all on the a-e half, so its wires leave over the top rails.)
+  // (The example's parts are all on the F-J half, at the top in a true top view, so its wires leave
+  // over the top rails.)
   // end: +1 = out past row 30, -1 = out past row 1 (the USB end). lane: keeps neighbouring wires apart.
   function fromBoard(spot, end, lane) {
     const h = bbHole(spot);
@@ -322,7 +331,7 @@ const Models = (function () {
     return [
       ...fromWiringSteps,
       { part: "wire", color: "#e08a00", radius: 0.05, shrinkAt: 0.9, points: [
-        ...fromBoard("a9", -1, 0), ["box", BOX.x - 2.6, BOX.y + 0.6, BOX_TOP + 0.3], ["frame", 2, 4, 3]] },
+        ...fromBoard("j9", -1, 0), ["box", BOX.x - 2.6, BOX.y + 0.6, BOX_TOP + 0.3], ["frame", 2, 4, 3]] },
     ];
   }
 

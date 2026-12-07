@@ -235,63 +235,72 @@ const Models = (function () {
     bb.userData.partId = "breadboard";
     g.add(bb);
 
-    // Step 1. N: Arduino Nano, pins in columns c and g, rows 1-15, USB end past row 1.
+    // Step 1. N: Arduino Nano. Seen from above with the USB end at row 1, its D12...TX1 row is in
+    // column d and its D13/A0-A7/5V row in column h (Arduino's datasheet A000005, page 9). Check the
+    // pin sides against the maker's pinout before laying out: a swapped pair of rows is a mirror image.
     // Its board is 1.7" long: about 0.2" past row 1 (USB end) and 0.1" past row 15.
-    const nanoY = BB.y + (BB_COLUMNS.c + BB_COLUMNS.g) / 2;
+    const nanoY = BB.y + (BB_COLUMNS.d + BB_COLUMNS.h) / 2;
     const nanoX = (bbRowX(1) - 0.2 + bbRowX(15) + 0.1) / 2;
     const pcbZ = BREADBOARD_TOP + 0.13;
     addMesh(g, new THREE.BoxGeometry(1.7, 0.7, 0.06), material("#1565c0"), "nano", nanoX, nanoY, pcbZ);
     addMesh(g, new THREE.BoxGeometry(0.32, 0.3, 0.16), material("#cfd3d6", { metalness: 0.6 }), "nano",
       bbRowX(1) - 0.12, nanoY, pcbZ + 0.11);
     addMesh(g, new THREE.BoxGeometry(0.3, 0.3, 0.05), material("#111"), "nano", bbRowX(9), nanoY, pcbZ + 0.055);
-    for (const column of ["c", "g"]) {           // the two rows of header pins, in the holes
+    for (const column of ["d", "h"]) {           // the two rows of header pins, in the holes
       addMesh(g, new THREE.BoxGeometry(1.5, 0.1, 0.1), material("#222"), "nano",
         bbRowX(8), BB.y + BB_COLUMNS[column], BREADBOARD_TOP + 0.05);
     }
 
     // Steps 2-3: power jumpers.
-    jumper(g, "a12", "top+:12", "#d32f2f");          // Nano 5V -> top + rail
-    jumper(g, "j12", "bottom-:12", "#222");           // Nano GND -> bottom - rail
+    jumper(g, "j12", "bottom+:12", "#d32f2f");       // Nano 5V (h12) -> bottom + rail
+    jumper(g, "a12", "top-:12", "#222");              // Nano GND (d12) -> top - rail
     jumper(g, "top+:21", "bottom+:21", "#d32f2f");   // top + rail <-> bottom + rail
 
     // Step 4: 1 MΩ touch resistor, D8 to D4 (brown-black-green).
-    axialPart(g, "r1m", "i5", "i9", "#d8c49a", ["#6d3b1f", "#111", "#2e8b3a", "#c9a227"]);
+    axialPart(g, "r1m", "b5", "b9", "#d8c49a", ["#6d3b1f", "#111", "#2e8b3a", "#c9a227"]);
+    // Step 5: the LED MOSFET's gate parts: 220 Ω from D3 (b10) to row 17, and a 10 kΩ pull-down from
+    // the D3 row (a10) to the top - rail. The gate wire leaves from a17.
+    axialPart(g, "r220", "b10", "b17", "#d8c49a", ["#c62828", "#c62828", "#6d3b1f", "#c9a227"]);
+    axialPart(g, "r10k", "a10", "top-:10", "#d8c49a", ["#6d3b1f", "#111", "#ef6c00", "#c9a227"]);
     // Step 6: 220 Ω from D2 to the magnet MOSFET's gate row (red-red-brown).
-    axialPart(g, "r220", "h11", "h17", "#d8c49a", ["#c62828", "#c62828", "#6d3b1f", "#c9a227"]);
+    axialPart(g, "r220", "c11", "c18", "#d8c49a", ["#c62828", "#c62828", "#6d3b1f", "#c9a227"]);
 
-    // Step 7: #2 magnet MOSFET (TO-220): legs in f17 (G), f18 (D), f19 (S), metal tab toward the channel.
-    const fetX = bbRowX(18), fetY = BB.y + BB_COLUMNS.f, bodyZ = BREADBOARD_TOP + 0.3;
+    // Step 7: #2 magnet MOSFET (TO-220): legs in e18 (G), e19 (D), e20 (S), printed side toward the
+    // middle channel and the metal tab toward the a side. (Row 18, not 17: it's 4 rows wide and must
+    // clear the Nano's end. And a mirror isn't a turn: keep G-D-S in order by turning the part round.)
+    const fetX = bbRowX(19), fetY = BB.y + BB_COLUMNS.e, bodyZ = BREADBOARD_TOP + 0.3;
     addMesh(g, new THREE.BoxGeometry(0.4, 0.18, 0.36), material("#151515"), "mosfet", fetX, fetY, bodyZ);
     addMesh(g, new THREE.BoxGeometry(0.4, 0.05, 0.5), material("#c9ccd0", { metalness: 0.6 }), "mosfet",
       fetX, fetY + 0.115, bodyZ + 0.07);
-    for (const row of [17, 18, 19]) {
-      const leg = bbHole("f" + row);
+    for (const row of [18, 19, 20]) {
+      const leg = bbHole("e" + row);
       addMesh(g, cylinderZ(0.015, 0.12, 6), material("#bbb", { metalness: 0.6 }), "mosfet", leg.x, leg.y, leg.z + 0.06);
     }
 
-    // Step 8: 10 kΩ gate pull-down to the bottom - rail (brown-black-orange), and the source jumper.
-    axialPart(g, "r10k", "j17", "bottom-:17", "#d8c49a", ["#6d3b1f", "#111", "#ef6c00", "#c9a227"]);
-    jumper(g, "j19", "bottom-:19", "#222");
+    // Step 8: 10 kΩ gate pull-down to the top - rail (brown-black-orange), and the source jumper.
+    axialPart(g, "r10k", "a18", "top-:18", "#d8c49a", ["#6d3b1f", "#111", "#ef6c00", "#c9a227"]);
+    jumper(g, "a20", "top-:20", "#222");
 
-    // Step 9: #3 diode, plain end in the drain row, striped end in the outer bottom + rail.
-    axialPart(g, "diode", "j18", "bottom+:18", "#151515", null, true);
+    // Step 9: #3 diode, plain end in the drain row (a19), striped end in the outer top + rail.
+    axialPart(g, "diode", "a19", "top+:19", "#151515", null, true);
   }
 
   // ----- Wires: rebuilt when the explode slider moves -------------------------
   // Each point is [group it moves with, x, y, z]. Add shrinkAt: 0..1 for a
   // heat-shrink sleeve at that point along the wire.
 
-  // Route a wire the way a person would: up out of its hole, across to the board's near (bottom-rail)
+  // Route a wire the way a person would: up out of its hole, across to the board's near (top-rail, +y)
   // edge, along that edge, and out past one end of the board, so wires never cover the board itself.
+  // (The example's parts are all on the a-e half, so its wires leave over the top rails.)
   // end: +1 = out past row 30, -1 = out past row 1 (the USB end). lane: keeps neighbouring wires apart.
   function fromBoard(spot, end, lane) {
     const h = bbHole(spot);
-    const edgeY = BB.y - BB.width / 2 - 0.12 - lane * 0.07;
+    const edgeY = BB.y + BB.width / 2 + 0.12 + lane * 0.07;
     const endX = end > 0 ? bbRowX(30) + 0.3 + lane * 0.07 : bbRowX(1) - 0.45 - lane * 0.07;
     return [
       ["boxContents", h.x, h.y, h.z], ["boxContents", h.x, h.y, h.z + 0.12],
       ["boxContents", h.x, edgeY, h.z + 0.12 + lane * 0.02], ["boxContents", endX, edgeY, h.z + 0.15 + lane * 0.02],
-      ["boxContents", endX, edgeY + 0.4, h.z + 0.6],
+      ["boxContents", endX, edgeY - 0.4, h.z + 0.6],
     ];
   }
 
@@ -313,7 +322,7 @@ const Models = (function () {
     return [
       ...fromWiringSteps,
       { part: "wire", color: "#e08a00", radius: 0.05, shrinkAt: 0.9, points: [
-        ...fromBoard("j9", -1, 0), ["box", BOX.x - 2.6, BOX.y + 0.6, BOX_TOP + 0.3], ["frame", 2, 4, 3]] },
+        ...fromBoard("a9", -1, 0), ["box", BOX.x - 2.6, BOX.y + 0.6, BOX_TOP + 0.3], ["frame", 2, 4, 3]] },
     ];
   }
 

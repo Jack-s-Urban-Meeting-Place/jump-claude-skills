@@ -42,7 +42,8 @@ its actual holes, wires that leave the board labeled with where they go, and a n
   (0.4–0.6" span) and no long jumpers are needed. Put series and pull-down resistors for off-board parts at
   those parts, not on the breadboard. Feed the supply into the rails nearest the high-current parts.
   Count the jumpers and aim for the fewest and shortest; report the before/after.
-- Planning rules: put the Nano across the channel (columns c and g for a 0.6" Nano), give each sub-circuit
+- Planning rules: put the Nano across the channel (columns d and h in the template: its D12...TX1 row on
+  top, its D13/A0-A7/5V row on the bottom, seen from above with USB at row 1), give each sub-circuit
   its own block of rows, run pull-downs and returns straight to the nearer rail, and keep any high current
   off the breadboard. Add a "check: row X column Y must be pin Z" line so a mirrored board gets caught.
 - Render and look for overlapping labels; move badges and labels into clear space (a short leader line helps).
@@ -55,7 +56,7 @@ its actual holes, wires that leave the board labeled with where they go, and a n
   tooltips and ◀ Back / Next ▶ buttons (and ← → keys) that place the parts one step at a time, highlighting the
   current step on the board and in the list. `?doc=breadboard&step=4` opens a given step (handy for screenshots).
 - **Make the 3D breadboard match it exactly.** In models.js, build the box contents from the same hole names
-  (`bbHole("i5")`, `bbHole("bottom-:17")`): a canvas texture of the real hole grid, the Nano on its pin rows,
+  (`bbHole("b5")`, `bbHole("top-:18")`): a canvas texture of the real hole grid, the Nano on its pin rows,
   `axialPart()` for resistors and diodes (flat when the span is at least 0.35", standing with one bent lead
   when shorter), `jumper()` for on-board wires, and `fromBoard()` so outside wires leave from their exact
   hole and run along the board's edge instead of over it. Add a top-down camera button to compare it with

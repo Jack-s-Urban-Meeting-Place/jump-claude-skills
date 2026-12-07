@@ -50,10 +50,13 @@ def hole(spot):
 
 
 # ----- LAYOUT: where everything goes ---------------------------------------------
+# Seen from above with the USB end on the left (row 1), the real Nano's D12...TX1 row is on
+# TOP (column d) and its D13/A0-A7/5V row on the BOTTOM (column h): Arduino's datasheet,
+# page 9. (Before 2026-12-04 this drawing had the two rows swapped: a mirror image.)
 NANO_ROWS = range(1, 16)       # Nano pins in rows 1-15, USB end hanging off past row 1
-NANO_TOP_COLUMN, NANO_BOTTOM_COLUMN = "c", "g"
-NANO_TOP_PINS = ["D13", "3V3", "REF", "A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "5V", "RST", "GND", "VIN"]
-NANO_BOTTOM_PINS = ["D12", "D11", "D10", "D9", "D8", "D7", "D6", "D5", "D4", "D3", "D2", "GND", "RST", "RX0", "TX1"]
+NANO_TOP_COLUMN, NANO_BOTTOM_COLUMN = "d", "h"
+NANO_TOP_PINS = ["D12", "D11", "D10", "D9", "D8", "D7", "D6", "D5", "D4", "D3", "D2", "GND", "RST", "RX0", "TX1"]
+NANO_BOTTOM_PINS = ["D13", "3V3", "REF", "A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "5V", "RST", "GND", "VIN"]
 
 # The Nano pins this project uses (settings.h): touch D8 + D4, magnet D2, LEDs D3.
 # They were picked because they sit at the end of the Nano next to the free
@@ -66,65 +69,76 @@ USED_PINS = ("5V", "GND", "D2", "D3", "D4", "D8")
 
 # Jumper wires on the board: (step, name, from, to, color, how far the wire bows out)
 JUMPERS = [
-    (2, "Red jumper: Nano 5V (a12) → top + rail", "a12", "top+:12", RED, 14),
-    (2, "Black jumper: Nano GND (j12) → bottom − rail", "j12", "bottom-:12", BLACK, 0),
+    (2, "Red jumper: Nano 5V (j12) → bottom + rail", "j12", "bottom+:12", RED, 14),
+    (2, "Black jumper: Nano GND (a12) → top − rail", "a12", "top-:12", BLACK, 0),
     (3, "Red jumper across row 21: top + rail ↔ bottom + rail", "top+:21", "bottom+:21", RED, 0),
-    (8, "Black jumper: MOSFET source (j19) → bottom − rail", "j19", "bottom-:19", BLACK, 0),
+    (8, "Black jumper: MOSFET source (a20) → top − rail", "a20", "top-:20", BLACK, 0),
 ]
 
-# Resistors: (step, name, from, to, color bands, BOM number, label)
+# Resistors: (step, name, from, to, color bands, BOM number, label[, badge side[, label x row]])
 RESISTORS = [
-    (4, "1 MΩ resistor (#4): D8 (i5) ↔ D4 (i9), the touch sensor", "i5", "i9",
+    (4, "1 MΩ resistor (#4): D8 (b5) ↔ D4 (b9), the touch sensor", "b5", "b9",
      ["#6d3b1f", "#111", "#2e8b3a"], "4", "1 MΩ"),
-    (6, "220 Ω resistor (#7): D2 (h11) → magnet MOSFET gate row (h17)", "h11", "h17",
+    (6, "220 Ω resistor (#7): D2 (c11) → magnet MOSFET gate row (c18)", "c11", "c18",
+     ["#c62828", "#c62828", "#6d3b1f"], "7", "220 Ω", "left", 16.2),
+    (8, "10 kΩ pull-down (#8): gate row (a18) → top − rail", "a18", "top-:18",
+     ["#6d3b1f", "#111", "#ef6c00"], "8", "10 kΩ", "right"),
+    # The LED MOSFET's gate parts (the MOSFET itself is screwed to the box floor past row 30).
+    (5, "220 Ω resistor (#7): D3 (b10) → LED MOSFET gate row (b17)", "b10", "b17",
      ["#c62828", "#c62828", "#6d3b1f"], "7", "220 Ω"),
-    (8, "10 kΩ pull-down (#8): gate row (j17) → bottom − rail", "j17", "bottom-:17",
-     ["#6d3b1f", "#111", "#ef6c00"], "8", "10 kΩ"),
+    # Its pull-down sits on the D3 row (a10): through the 220 Ω it still holds the gate low while the
+    # Nano starts, and it keeps row 17's a hole free for the gate wire to leave the board.
+    (5, "10 kΩ pull-down (#8): D3 row (a10) → top − rail, keeps the LEDs off at startup", "a10", "top-:10",
+     ["#6d3b1f", "#111", "#ef6c00"], "8", "10 kΩ", "right"),
 ]
 
 NANO_STEP = 1
 MOSFET_STEP = 7
-MOSFET_ROWS = (17, 18, 19)     # gate, drain, source, legs in column f
+MOSFET_COLUMN = "e"
+MOSFET_ROWS = (18, 19, 20)     # gate, drain, source, legs in column e (row 18, not 17: the MOSFET is 4 rows wide and must clear the Nano's end at row 16.5)
 DIODE_STEP = 9
-DIODE = ("j18", "bottom+:18")  # plain end in the drain row, stripe end in the outer + rail
-DIODE_BADGE_ROW = 20
+DIODE = ("a19", "top+:19")     # plain end in the drain row, stripe end in the outer + rail
 
-# Wires that leave the board: (step, name, hole, color, label, label height)
+# Wires that leave the board: (step, name, hole, color, label, label height). They leave
+# upward, past the top rails; the labels sit above the board (negative = above its top edge).
 OFF_BOARD = [
-    (4, "Foil wire (orange): D4 → the copper foil triangle", "j9", ORANGE,
-     "To the copper foil triangle (orange, keep it short)", 676),
-    (5, "LED gate wire (blue): D3 → the LED MOSFET on the dish", "j10", BLUE,
-     "To the LED MOSFET's gate, on the dish (#2)", 702),
-    (10, "Electromagnet − wire → the MOSFET's drain row (h18)", "h18", BLACK,
-     "To the electromagnet's − wire (#1)", 728),
-    (10, "Electromagnet + wire → bottom + rail", "bottom+:22", RED,
-     "To the electromagnet's + wire (#1)", 754),
-    (11, "Ground link: bottom − rail → LED wiring hub −", "bottom-:24", BLACK,
-     "To the LED wiring hub −  (ground link)", 780),
-    (12, "Converter +5 V out (#9) → bottom + rail", "bottom+:26", RED,
-     "From the converter's +5 V out (#9)", 806),
-    (12, "Converter − out, 0 V (#9) → bottom − rail", "bottom-:27", BLACK,
-     "From the converter's − out, 0 V (#9)", 832),
+    (4, "Foil wire (orange): D4 → the copper foil triangle", "a9", ORANGE,
+     "To the copper foil triangle (orange, keep it short)", 104),
+    (5, "LED gate wire (blue): row 17 → the LED MOSFET in the box", "a17", BLUE,
+     "To the LED MOSFET's gate, in the box (#2)", 78),
+    (10, "Electromagnet − wire → the MOSFET's drain row (c19)", "c19", BLACK,
+     "To the electromagnet's − wire (#1)", 52),
+    (10, "Electromagnet + wire → top + rail", "top+:22", RED,
+     "To the electromagnet's + wire (#1)", 26),
+    (11, "Ground wire: top − rail → the LED MOSFET's source, in the box", "top-:24", BLACK,
+     "To the LED MOSFET's source, in the box (ground link)", 0),
+    (12, "Converter +5 V out (#9) → top + rail", "top+:26", RED,
+     "From the converter's +5 V out (#9)", -26),
+    (12, "Converter − out, 0 V (#9) → top − rail", "top-:27", BLACK,
+     "From the converter's − out, 0 V (#9)", -52),
 ]
 
 # The build list. Lines starting with spaces belong to the step above them.
 BUILD_STEPS = [
-    "Nano (N): pins in columns c and g, rows 1–15, USB end hanging off past row 1.",
-    "   Check: row 10 column g must be D3, and row 12 column c must be 5V.",
-    "Red jumper a12 → top + rail. Black jumper j12 → bottom − rail.",
+    "Nano (N): pins in columns d and h, rows 1–15, USB end hanging off past row 1.",
+    "   Check: row 10 column d must be D3, and row 12 column h must be 5V.",
+    "Red jumper j12 → bottom + rail. Black jumper a12 → top − rail.",
     "Red jumper straight across row 21: top + rail ↔ bottom + rail.",
-    "1 MΩ (#4) from i5 (D8) to i9 (D4). Foil wire into j9.",
-    "LED gate wire (to the LED MOSFET on the dish) into j10 (D3).",
-    "220 Ω (#7) from h11 (D2) to h17.",
-    "Magnet MOSFET (#2): legs in f17 (G), f18 (D), f19 (S),",
-    "   metal tab toward the middle channel, printed side facing the j side.",
-    "10 kΩ (#8) from j17 → bottom − rail. Black jumper j19 → bottom − rail.",
-    "Diode (#3): plain end in j18, striped end in the outer bottom + rail.",
-    "Electromagnet − wire → h18. Electromagnet + wire → bottom + rail.",
-    "Ground link wire: bottom − rail → LED wiring hub −.",
-    "Converter +5 V → bottom + rail, converter − → bottom − rail.",
+    "1 MΩ (#4) from b5 (D8) to b9 (D4). Foil wire into a9.",
+    "220 Ω (#7) from b10 (D3) to b17. 10 kΩ (#8) from a10 → top − rail.",
+    "   Blue LED gate wire from a17 to the LED MOSFET's gate (left leg), in the box.",
+    "220 Ω (#7) from c11 (D2) to c18.",
+    "Magnet MOSFET (#2): legs in e18 (G), e19 (D), e20 (S),",
+    "   printed side facing the middle channel, metal tab toward the a side.",
+    "10 kΩ (#8) from a18 → top − rail. Black jumper a20 → top − rail.",
+    "Diode (#3): plain end in a19, striped end in the outer top + rail.",
+    "Electromagnet − wire → c19. Electromagnet + wire → top + rail.",
+    "Black ground wire: top − rail → the LED MOSFET's source (right leg), in the box.",
+    "Converter +5 V → top + rail, converter − → top − rail.",
     "   Rows 22–30 stay free for future additions.",
 ]
+
+BOARD_SHIFT = 150   # the board is drawn this far down, so the off-board wires' labels fit above it
 
 # ----- Drawing helpers -------------------------------------------------------------
 parts = []
@@ -166,7 +180,7 @@ def wire(a, b, color, bow=0):
     dot(x2, y2, color)
 
 
-def resistor(a, b, bands, bom, label):
+def resistor(a, b, bands, bom, label, badge_side="left", label_row=None):
     (x1, y1), (x2, y2) = hole(a), hole(b)
     add(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="transparent" stroke-width="14"/>')
     add(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#999" stroke-width="2.5"/>')
@@ -182,15 +196,18 @@ def resistor(a, b, bands, bom, label):
             add(f'<rect x="{cx - w / 2}" y="{cy + offset - 1.5}" width="{w}" height="3" fill="{color}"/>')
     dot(x1, y1, "#999")
     dot(x2, y2, "#999")
-    if horizontal:
-        add(f'<text x="{cx}" y="{cy + 20}" text-anchor="middle" font-size="10" font-weight="bold">{label}</text>')
-        badge(cx + 34, cy + 14, bom)
-    else:                 # standing to a rail: just the badge, on the left where there's room
-        badge(cx - 19, cy + 2, bom)
+    if horizontal:   # label beside the resistor, on the side away from the Nano
+        lx = x(label_row) if label_row else cx
+        ly = cy - 12 if cy < 364 else cy + 20
+        add(f'<text x="{lx}" y="{ly}" text-anchor="middle" font-size="10" font-weight="bold">{label}</text>')
+        badge(lx + 34, ly - 4, bom)
+    else:                 # standing to a rail: just the badge, on whichever side has room
+        badge(cx + (19 if badge_side == "right" else -19), cy + 2, bom)
 
 
 # ----- Draw ------------------------------------------------------------------------
 right_edge = x(30) + 35
+add(f'<g transform="translate(0 {BOARD_SHIFT})">')
 add(f'<rect x="105" y="120" width="{right_edge - 105}" height="520" rx="10" fill="#f7f7f4" stroke="#bbb" stroke-width="2"/>')
 add(f'<rect x="105" y="342" width="{right_edge - 105}" height="44" fill="#ebebe6"/>')
 add(f'<text x="{x(29) + 6}" y="362" text-anchor="middle" font-size="10" fill="#999">middle channel:</text>')
@@ -210,19 +227,19 @@ for row in range(1, 31):
         add(f'<text x="{x(row)}" y="205" text-anchor="middle" font-size="10" fill="#777">{row}</text>')
 for column, y_col in COLUMN_Y.items():
     add(f'<text x="{right_edge - 14}" y="{y_col + 4}" text-anchor="middle" font-size="11" fill="#777">{column}</text>')
-badge(x(19), 108, "12")
-add(f'<text x="{x(19) + 16}" y="112" font-size="12" fill="#555">BB400 breadboard (top view)</text>')
+badge(x(19), 662, "12")
+add(f'<text x="{x(19) + 16}" y="666" font-size="12" fill="#555">BB400 breadboard (top view, row 1 on the left, column a at the top)</text>')
 
 # Nano
 nx1, nx2 = x(NANO_ROWS[0]) - 15, x(NANO_ROWS[-1]) + 15
-begin_part(NANO_STEP, "Arduino Nano (N): columns c and g, rows 1–15")
-add(f'<rect x="{nx1 - 36}" y="330" width="36" height="40" rx="3" fill="#cfd3d6" stroke="#888"/>')
-add(f'<text x="{nx1 - 18}" y="354" text-anchor="middle" font-size="10" font-weight="bold">USB</text>')
-add(f'<rect x="{nx1}" y="256" width="{nx2 - nx1}" height="188" rx="7" fill="#1565c0" opacity="0.93"/>')
-add(f'<rect x="{x(9) - 16}" y="334" width="32" height="32" fill="#111"/>')
-add(f'<text x="{x(5)}" y="347" text-anchor="middle" fill="#fff" font-size="15" font-weight="bold">Arduino Nano</text>')
-add(f'<text x="{x(5)}" y="364" text-anchor="middle" fill="#cde" font-size="11">USB end past row 1</text>')
-badge(nx2 - 16, 304, "N", "#0b6aa2")
+begin_part(NANO_STEP, "Arduino Nano (N): columns d and h, rows 1–15")
+add(f'<rect x="{nx1 - 36}" y="356" width="36" height="40" rx="3" fill="#cfd3d6" stroke="#888"/>')
+add(f'<text x="{nx1 - 18}" y="380" text-anchor="middle" font-size="10" font-weight="bold">USB</text>')
+add(f'<rect x="{nx1}" y="282" width="{nx2 - nx1}" height="188" rx="7" fill="#1565c0" opacity="0.93"/>')
+add(f'<rect x="{x(9) - 16}" y="360" width="32" height="32" fill="#111"/>')
+add(f'<text x="{x(5)}" y="373" text-anchor="middle" fill="#fff" font-size="15" font-weight="bold">Arduino Nano</text>')
+add(f'<text x="{x(5)}" y="390" text-anchor="middle" fill="#cde" font-size="11">USB end past row 1</text>')
+badge(nx2 - 16, 410, "N", "#0b6aa2")
 for i, row in enumerate(NANO_ROWS):
     for column, pins, label_dy in [(NANO_TOP_COLUMN, NANO_TOP_PINS, 18), (NANO_BOTTOM_COLUMN, NANO_BOTTOM_PINS, -12)]:
         px, py = hole(f"{column}{row}")
@@ -232,18 +249,20 @@ for i, row in enumerate(NANO_ROWS):
             f'fill="{"#ffe082" if used else "#fff"}" font-weight="{"bold" if used else "normal"}">{pins[i]}</text>')
 end_part()
 
-# Magnet MOSFET (legs in column f, body over the channel)
+# Magnet MOSFET (legs in column e; seen from above: tab on the a side, body toward the channel)
 gx, dx, sx = (x(r) for r in MOSFET_ROWS)
-begin_part(MOSFET_STEP, "Magnet MOSFET (#2): G f17, D f18, S f19, tab toward the channel")
-add(f'<rect x="{gx - 12}" y="342" width="{sx - gx + 24}" height="10" fill="#c9ccd0" stroke="#888"/>')
-add(f'<rect x="{gx - 12}" y="352" width="{sx - gx + 24}" height="38" rx="2" fill="#1b1b1b"/>')
+ly = COLUMN_Y[MOSFET_COLUMN]
+begin_part(MOSFET_STEP, "Magnet MOSFET (#2): G e18, D e19, S e20, printed side toward the channel")
+add(f'<rect x="{gx - 12}" y="{ly + 14}" width="{sx - gx + 24}" height="10" fill="#c9ccd0" stroke="#888"/>')
+add(f'<rect x="{gx - 12}" y="{ly + 24}" width="{sx - gx + 24}" height="38" rx="2" fill="#1b1b1b"/>')
 for leg_x, letter in [(gx, "G"), (dx, "D"), (sx, "S")]:
-    add(f'<line x1="{leg_x}" y1="390" x2="{leg_x}" y2="{COLUMN_Y["f"]}" stroke="#aaa" stroke-width="3"/>')
-    add(f'<text x="{leg_x}" y="384" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">{letter}</text>')
-    dot(leg_x, COLUMN_Y["f"], "#aaa")
-add(f'<text x="{sx + 2 * PITCH + 14}" y="364" font-size="11" font-weight="bold">MOSFET for the magnet</text>')
-add(f'<text x="{sx + 2 * PITCH + 14}" y="378" font-size="10" fill="#555">tab toward the channel</text>')
-badge(sx + 2 * PITCH + 152, 368, "2")
+    add(f'<line x1="{leg_x}" y1="{ly + 14}" x2="{leg_x}" y2="{ly}" stroke="#aaa" stroke-width="3"/>')
+    add(f'<text x="{leg_x}" y="{ly + 50}" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">{letter}</text>')
+    dot(leg_x, ly, "#aaa")
+# Badge and a short label just past row 21's red jumper, clear of the "middle channel" note at row 29.
+badge(sx + PITCH + 14, 368, "2")
+add(f'<text x="{sx + PITCH + 28}" y="364" font-size="11" font-weight="bold">Magnet MOSFET</text>')
+add(f'<text x="{sx + PITCH + 28}" y="378" font-size="10" fill="#555">printed side toward the channel</text>')
 end_part()
 
 for step, name, a, b, color, bow in JUMPERS:
@@ -257,16 +276,15 @@ for step, name, *details in RESISTORS:
 
 # Diode: plain end in the drain row, striped end in the outer + rail (crossing over the - rail)
 (x1, y1), (x2, y2) = hole(DIODE[0]), hole(DIODE[1])
-begin_part(DIODE_STEP, "Diode (#3): plain end j18, striped end in the outer bottom + rail")
-path = f"M{x1} {y1} C{x1 + 16} {y1 + 20}, {x2 + 16} {y2 - 20}, {x2} {y2}"
+begin_part(DIODE_STEP, "Diode (#3): plain end a19, striped end in the outer top + rail")
+path = f"M{x1} {y1} C{x1 + 16} {y1 - 20}, {x2 + 16} {y2 + 20}, {x2} {y2}"
 add(f'<path d="{path}" stroke="transparent" stroke-width="14" fill="none"/>')
 add(f'<path d="{path}" stroke="#999" stroke-width="2.5" fill="none"/>')
-add(f'<rect x="{x1 + 6}" y="{y1 + 18}" width="11" height="24" rx="3" fill="#151515"/>')
-add(f'<rect x="{x1 + 6}" y="{y1 + 36}" width="11" height="5" fill="#d7d9db"/>')
+add(f'<rect x="{x1 + 6}" y="{y1 - 42}" width="11" height="24" rx="3" fill="#151515"/>')
+add(f'<rect x="{x1 + 6}" y="{y1 - 41}" width="11" height="5" fill="#d7d9db"/>')   # the stripe, at the + end
 dot(x1, y1, "#999")
 dot(x2, y2, "#999")
-add(f'<line x1="{x1 + 18}" y1="{y1 + 36}" x2="{x(DIODE_BADGE_ROW) - 10}" y2="{y1 + 50}" stroke="#777" stroke-width="1.5"/>')
-badge(x(DIODE_BADGE_ROW), y1 + 54, "3")
+badge(x1 + 30, y1 - 24, "3")
 end_part()
 
 # Wires leaving the board
@@ -280,9 +298,11 @@ for step, name, spot, color, label, label_y in OFF_BOARD:
     add(f'<text x="{px - 10}" y="{label_y}" text-anchor="end" font-size="12" font-weight="bold" fill="{color if color != ORANGE else "#b26a00"}">{label}</text>')
     end_part()
 
+add('</g>')
+
 # Build list, two columns. Each step (with its extra lines) is one group, tagged
 # with its number and full text, so the viewer can highlight the current step.
-list_top = max(item[5] for item in OFF_BOARD) + 44
+list_top = BOARD_SHIFT + 690
 add(f'<text x="30" y="{list_top}" font-size="16" font-weight="bold">Build it in this order</text>')
 half = (len(BUILD_STEPS) + 1) // 2
 while half < len(BUILD_STEPS) and BUILD_STEPS[half].startswith("   "):

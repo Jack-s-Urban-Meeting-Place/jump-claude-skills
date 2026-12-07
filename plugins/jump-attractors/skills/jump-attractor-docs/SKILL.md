@@ -120,7 +120,10 @@ Whenever any of them, the pin numbers, or the parts change, update all three in 
    `images/make_breadboard_diagram.py` (copy from `assets/images/`, then edit its LAYOUT section).
    It shows every hole used: the microcontroller's pins named in place, each resistor, diode, MOSFET and
    jumper in its actual holes, every wire leaving the board labeled with where it goes, BOM badges, and a
-   numbered "Build it in this order" list. Before laying it out, **pick the microcontroller pins for the
+   numbered "Build it in this order" list. First **check which side each of the microcontroller's pin
+   rows is on, against the maker's datasheet pinout seen from above** (for the Nano: USB end at row 1,
+   D12...TX1 on top, D13/A0-A7/5V on the bottom; Arduino A000005, page 9): a layout with the two rows
+   swapped is a mirror image of the real board. Before laying it out, **pick the microcontroller pins for the
    most compact layout** (pins beside the free rows, resistors reaching straight from a pin row into a
    part's row, series/pull-down resistors for off-board parts kept at those parts, supply into the rails
    nearest the high-current parts). Count the jumpers, aim for the fewest and shortest, and tell the user
